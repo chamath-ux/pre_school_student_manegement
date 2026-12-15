@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Student management portal">
+    <title>Student Management</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="config.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <main class="page">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Student management home">
+          <span class="brand-mark" aria-hidden="true">S</span>
+          <span id="school-name">Student Management</span>
+        </a>
+        <button id="sign-out" class="button button-quiet" type="button" hidden>Sign out</button>
+      </header>
+
+      <section id="login-panel" class="login-panel">
+        <div class="login-copy">
+          <p class="eyebrow">STUDENT PORTAL</p>
+          <h1>Student records, in one place.</h1>
+          <p>Sign in with an approved Google account to continue.</p>
+          <div id="google-signin"></div>
+          <p id="login-message" class="message" role="status" aria-live="polite"></p>
+        </div>
+        <div class="login-decoration" aria-hidden="true">
+          <div class="decoration-card card-one"><span>Students</span><strong>Organized</strong></div>
+          <div class="decoration-card card-two"><span>Classes</span><strong>Connected</strong></div>
+          <div class="decoration-orb"></div>
+        </div>
+      </section>
+
+      <section id="dashboard" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <p class="eyebrow">DIRECTORY</p>
+            <h1>Students</h1>
+            <p id="signed-in-as" class="muted"></p>
+          </div>
+          <button id="add-student" class="button button-primary" type="button" hidden>
+            <span aria-hidden="true">+</span> Add student
+          </button>
+        </div>
+
+        <div class="toolbar">
+          <label class="search">
+            <span class="visually-hidden">Search students</span>
+            <span aria-hidden="true" class="search-icon">⌕</span>
+            <input id="student-search" type="search" placeholder="Search by name or class">
+          </label>
+          <span id="student-count" class="count"></span>
+        </div>
+
+        <p id="dashboard-message" class="message" role="status" aria-live="polite"></p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Student</th>
+                <th scope="col">Class</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="student-rows"></tbody>
+          </table>
+          <div id="empty-state" class="empty-state" hidden>
+            <span class="empty-icon" aria-hidden="true">✦</span>
+            <h2>No students found</h2>
+            <p>Add a student or try another search.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="student-dialog" class="student-dialog">
+      <form id="student-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">STUDENT RECORD</p>
+            <h2 id="dialog-title">Add student</h2>
+          </div>
+          <button id="close-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <input id="student-id" type="hidden">
+        <label class="field">
+          <span>Student name</span>
+          <input id="student-name" name="name" type="text" maxlength="100" autocomplete="off" required>
+        </label>
+        <label class="field">
+          <span>Class</span>
+          <input id="student-class" name="className" type="text" maxlength="80" autocomplete="off" required>
+        </label>
+        <label class="field">
+          <span>Status</span>
+          <select id="student-status" name="status">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </label>
+        <p id="form-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button id="save-student" class="button button-primary" type="submit">Save student</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
