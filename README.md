@@ -1,21 +1,25 @@
 # Student Management
 
-A static HTML/CSS/JavaScript student directory hosted on GitHub Pages. Google Sheets stores the records; Google Apps Script enforces account allowlisting and roles. A small Cloudflare Worker provides the cross-origin API bridge between GitHub Pages and Apps Script.
+A static HTML/CSS/JavaScript student and fee-management app hosted on GitHub Pages. Google Sheets stores the records; Google Apps Script enforces account allowlisting and roles. A small Cloudflare Worker provides the cross-origin API bridge between GitHub Pages and Apps Script.
 
 ## What is included
 
 - Google account sign-in through Google Identity Services.
 - Sheet-backed student list, search, add, edit, and delete.
-- `admin`, `staff`, and `viewer` roles. Only admins can delete; admins and staff can add/edit.
+- Fee plan setup with one-time, monthly, termly, and annual periods.
+- Payment recording with student, fee plan, amount, date, method, and optional reference; payment history and total collected are shown.
+- `admin`, `staff`, and `viewer` roles. Admins and staff manage fee plans and record payments; only admins can delete students.
 - Google sign-in is verified by Apps Script, and only active accounts in the private `Users` sheet are accepted.
 
 ## 1. Create the Google Sheet and Apps Script backend
 
 1. Create a Google Sheet and keep its sharing restricted to trusted administrators.
 2. Open **Extensions → Apps Script** and paste `Code.gs` into the project.
-3. Run `setupSheets()` once from the Apps Script editor and authorize it. This creates:
+3. Run `setupSheets()` from the Apps Script editor and authorize it. This creates any missing tabs and headers:
    - `Students`: `id`, `name`, `className`, `status`, `updatedAt`
    - `Users`: `email`, `role`, `active`
+   - `FeePlans`: `id`, `name`, `amount`, `billingPeriod`, `description`, `status`, `updatedAt`
+   - `Payments`: `id`, `studentId`, `studentName`, `feePlanId`, `feePlanName`, `feePlanAmount`, `billingPeriod`, `amount`, `paidAt`, `method`, `reference`, `recordedBy`, `createdAt`
 4. Add approved Google accounts to `Users`. Example rows:
 
    | email | role | active |
@@ -67,6 +71,15 @@ The browser cannot reliably call Apps Script cross-origin directly. The Worker a
 3. In repository **Settings → Pages**, publish from the desired branch and folder.
 4. If the site is published under a repository path, use the site origin (scheme, hostname, and optional port) as `ALLOWED_ORIGIN`; do not include the path.
 5. Sign in with an active account from `Users` and test with non-sensitive sample records before entering real data.
+6. After updating `Code.gs`, save and deploy a **new version** of the Apps Script web app. Run `setupSheets()` again so the `FeePlans` and `Payments` tabs are added to an existing spreadsheet.
+
+## Fee and payment behavior
+
+- Admins and staff can create or edit fee plans and mark plans inactive. Existing plans are retained so earlier payment records continue to resolve.
+- Payments are append-only transaction records in the `Payments` tab; the app does not edit or delete them. Student and fee-plan names and plan terms are saved with each payment so later edits do not rewrite the history. To correct a recorded payment, have an administrator follow the school's accounting correction process and preserve the original record.
+- A payment can be partial or greater than the listed plan amount. The app records money received; it does not calculate invoices, assign plans to students, or determine outstanding balances.
+- Amounts are stored as numbers with up to two decimal places. To show a currency symbol, set a valid ISO 4217 currency code in `config.js`, for example `currency: "LKR"`. If omitted, amounts display without a currency symbol.
+- A student with payment history cannot be deleted from the app. Mark the student inactive instead, preserving the payment ledger.
 
 ## Security notes
 

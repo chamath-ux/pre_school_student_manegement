@@ -36,6 +36,13 @@
       </section>
 
       <section id="dashboard" hidden>
+        <nav class="section-tabs" aria-label="Management sections">
+          <button id="tab-students" class="section-tab is-selected" type="button" aria-selected="true">Students</button>
+          <button id="tab-fee-plans" class="section-tab" type="button" aria-selected="false" hidden>Fee plans</button>
+          <button id="tab-payments" class="section-tab" type="button" aria-selected="false" hidden>Payments</button>
+        </nav>
+
+        <div id="panel-students" class="section-panel">
         <div class="dashboard-heading">
           <div>
             <p class="eyebrow">DIRECTORY</p>
@@ -75,6 +82,86 @@
             <p>Add a student or try another search.</p>
           </div>
         </div>
+        </div>
+
+        <section id="panel-fee-plans" class="section-panel" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">FEES</p>
+              <h1>Fee plans</h1>
+              <p class="muted">Set up fees and billing periods for your classes.</p>
+            </div>
+            <button id="add-fee-plan" class="button button-primary" type="button">
+              <span aria-hidden="true">+</span> Add fee plan
+            </button>
+          </div>
+          <p id="fee-plan-message" class="message" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Plan</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Billing period</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="fee-plan-rows"></tbody>
+            </table>
+            <div id="fee-plan-empty" class="empty-state" hidden>
+              <span class="empty-icon" aria-hidden="true">✦</span>
+              <h2>No fee plans yet</h2>
+              <p>Create a plan before recording payments.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-payments" class="section-panel" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">FEES</p>
+              <h1>Payments</h1>
+              <p class="muted">Record and review student fee payments.</p>
+            </div>
+            <button id="record-payment" class="button button-primary" type="button">
+              <span aria-hidden="true">+</span> Record payment
+            </button>
+          </div>
+          <div class="payment-summary">
+            <span class="summary-label">Total recorded</span>
+            <strong id="total-collected">0</strong>
+            <span id="payment-count" class="summary-footnote">0 payments</span>
+          </div>
+          <p id="payment-message" class="message" role="status" aria-live="polite"></p>
+          <div class="toolbar">
+            <label class="search">
+              <span class="visually-hidden">Search payments</span>
+              <span aria-hidden="true" class="search-icon">⌕</span>
+              <input id="payment-search" type="search" placeholder="Search student, plan, or reference">
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Student</th>
+                  <th scope="col">Fee plan</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Method</th>
+                  <th scope="col">Reference</th>
+                </tr>
+              </thead>
+              <tbody id="payment-rows"></tbody>
+            </table>
+            <div id="payment-empty" class="empty-state" hidden>
+              <span class="empty-icon" aria-hidden="true">✦</span>
+              <h2>No payments recorded</h2>
+              <p>Payments you record will appear here.</p>
+            </div>
+          </div>
+        </section>
       </section>
     </main>
 
@@ -107,6 +194,99 @@
         <div class="dialog-actions">
           <button id="cancel-dialog" class="button button-secondary" type="button">Cancel</button>
           <button id="save-student" class="button button-primary" type="submit">Save student</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="fee-plan-dialog" class="student-dialog">
+      <form id="fee-plan-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">FEE SETUP</p>
+            <h2 id="fee-plan-dialog-title">Add fee plan</h2>
+          </div>
+          <button id="close-fee-plan-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <input id="fee-plan-id" type="hidden">
+        <label class="field">
+          <span>Plan name</span>
+          <input id="fee-plan-name" type="text" maxlength="100" autocomplete="off" required>
+        </label>
+        <label class="field">
+          <span>Amount <span id="fee-currency-label" class="field-hint"></span></span>
+          <input id="fee-plan-amount" type="number" min="0.01" step="0.01" required>
+        </label>
+        <label class="field">
+          <span>Billing period</span>
+          <select id="fee-plan-period" required>
+            <option value="One-time">One-time</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Termly">Termly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Description <span class="field-hint">(optional)</span></span>
+          <textarea id="fee-plan-description" maxlength="300" rows="3"></textarea>
+        </label>
+        <label id="fee-plan-status-field" class="field" hidden>
+          <span>Status</span>
+          <select id="fee-plan-status">
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+        </label>
+        <p id="fee-plan-form-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-fee-plan-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button id="save-fee-plan" class="button button-primary" type="submit">Save fee plan</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="payment-dialog" class="student-dialog">
+      <form id="payment-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">PAYMENT ENTRY</p>
+            <h2>Record payment</h2>
+          </div>
+          <button id="close-payment-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <label class="field">
+          <span>Student</span>
+          <select id="payment-student" required></select>
+        </label>
+        <label class="field">
+          <span>Fee plan</span>
+          <select id="payment-plan" required></select>
+        </label>
+        <label class="field">
+          <span>Amount received <span id="payment-currency-label" class="field-hint"></span></span>
+          <input id="payment-amount" type="number" min="0.01" step="0.01" required>
+        </label>
+        <label class="field">
+          <span>Payment date</span>
+          <input id="payment-date" type="date" required>
+        </label>
+        <label class="field">
+          <span>Payment method</span>
+          <select id="payment-method" required>
+            <option value="Cash">Cash</option>
+            <option value="Bank transfer">Bank transfer</option>
+            <option value="Card">Card</option>
+            <option value="Online">Online</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Reference <span class="field-hint">(optional)</span></span>
+          <input id="payment-reference" type="text" maxlength="100" autocomplete="off">
+        </label>
+        <p id="payment-form-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-payment-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button id="save-payment" class="button button-primary" type="submit">Save payment</button>
         </div>
       </form>
     </dialog>

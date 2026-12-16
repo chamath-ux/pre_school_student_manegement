@@ -98,6 +98,10 @@ h2 { font-size: 22px; letter-spacing: -0.5px; }
 .dashboard-heading .eyebrow { margin-bottom: 8px; }
 .dashboard-heading h1 { margin-bottom: 5px; }
 .muted { margin-bottom: 0; color: var(--muted); font-size: 14px; }
+.section-tabs { display: flex; gap: 7px; margin: -20px 0 30px; padding-bottom: 11px; border-bottom: 1px solid var(--line); }
+.section-tab { padding: 9px 13px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 650; }
+.section-tab:hover { background: #edf2ee; color: var(--ink); }
+.section-tab.is-selected { background: var(--green-pale); color: var(--green-dark); }
 .button { display: inline-flex; min-height: 42px; align-items: center; justify-content: center; gap: 8px; padding: 0 17px; border: 0; border-radius: 11px; font-size: 13px; font-weight: 650; transition: background 120ms ease, transform 120ms ease; }
 .button:hover { transform: translateY(-1px); }
 .button:disabled { cursor: wait; opacity: 0.65; }
@@ -124,6 +128,8 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
 .status-badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
 .status-active { background: #edf6ef; color: #39734b; }
 .status-inactive { background: #f0f1f0; color: #778078; }
+.table-subtext { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.amount-cell { color: var(--ink); font-weight: 650; white-space: nowrap; }
 .row-actions { white-space: nowrap; }
 .text-button { padding: 4px 5px; border: 0; background: transparent; color: var(--green); font-size: 12px; font-weight: 650; }
 .text-button + .text-button { margin-left: 8px; }
@@ -133,6 +139,10 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
 .empty-state h2 { margin: 10px 0 6px; font-size: 18px; }
 .empty-state p { margin-bottom: 0; color: var(--muted); font-size: 13px; }
 .empty-icon { color: var(--green); font-size: 28px; }
+.payment-summary { display: grid; width: min(270px, 100%); gap: 5px; margin: -8px 0 20px; padding: 17px 19px; border: 1px solid #dce9df; border-radius: 14px; background: #f0f6f1; }
+.summary-label { color: var(--muted); font-size: 11px; font-weight: 650; }
+.payment-summary strong { color: var(--green-dark); font-size: 25px; letter-spacing: -0.5px; }
+.summary-footnote { color: var(--muted); font-size: 11px; }
 
 .message { min-height: 18px; margin: 8px 0 14px; color: var(--muted); font-size: 13px; line-height: 1.5; }
 .is-error { color: var(--danger); }
@@ -146,7 +156,10 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
 .icon-button { width: 32px; height: 32px; border: 0; border-radius: 9px; background: #f4f6f4; color: var(--muted); font-size: 23px; line-height: 1; }
 .field { display: grid; gap: 8px; margin: 16px 0; color: #56645a; font-size: 12px; font-weight: 650; }
 .field input, .field select { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; outline: 0; background: white; color: var(--ink); font-size: 13px; font-weight: 400; }
+.field textarea { width: 100%; min-height: 72px; resize: vertical; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; outline: 0; color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; }
 .field input:focus, .field select:focus { border-color: #86aa91; box-shadow: 0 0 0 3px rgb(47 105 79 / 8%); }
+.field textarea:focus { border-color: #86aa91; box-shadow: 0 0 0 3px rgb(47 105 79 / 8%); }
+.field-hint { color: var(--muted); font-weight: 400; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 24px; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 
@@ -161,6 +174,8 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   .card-two { right: 7%; bottom: 12%; }
   .dashboard-heading { align-items: flex-start; }
   .button-primary { padding: 0 12px; }
+  .section-tabs { margin-top: -7px; margin-bottom: 23px; }
+  .section-tab { padding: 8px 10px; font-size: 12px; }
   th, td { padding: 13px 10px; }
   th { font-size: 9px; }
   td { font-size: 12px; }
