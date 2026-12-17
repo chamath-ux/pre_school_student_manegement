@@ -119,12 +119,14 @@ h2 { font-size: 22px; letter-spacing: -0.5px; }
 .search input { width: 100%; border: 0; outline: 0; color: var(--ink); font-size: 13px; }
 .search input::placeholder { color: #a0aaa3; }
 .count { color: var(--muted); font-size: 12px; }
-.table-wrap { min-height: 200px; overflow: auto; border: 1px solid var(--line); border-radius: 16px; background: white; }
+.table-wrap { min-height: 200px; overflow: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: 16px; background: white; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th { padding: 15px 20px; background: #fafbfa; color: #7d8981; font-size: 10px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; }
 td { padding: 17px 20px; border-top: 1px solid #eef1ee; color: #58655c; font-size: 13px; }
 th:last-child, td:last-child { width: 150px; text-align: right; }
 .student-name { color: var(--ink); font-weight: 650; }
+.guardian-name { display: block; color: var(--ink); font-weight: 600; }
+.guardian-cell .table-subtext { line-height: 1.45; overflow-wrap: anywhere; }
 .status-badge { display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 20px; font-size: 11px; font-weight: 650; }
 .status-badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
 .status-active { background: #edf6ef; color: #39734b; }
@@ -159,6 +161,8 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
 .is-error { color: var(--danger); }
 .is-success { color: var(--green); }
 .student-dialog { width: min(440px, calc(100% - 28px)); padding: 0; overflow: visible; border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 24px 80px rgb(17 33 22 / 20%); }
+.field-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
+.field-grid .field { min-width: 0; }
 .wide-dialog { width: min(860px, calc(100% - 28px)); max-height: min(90vh, 900px); overflow: auto; padding: 28px; }
 .wide-dialog .dialog-heading { margin-bottom: 18px; }
 .student-dialog::backdrop { background: rgb(24 37 29 / 38%); backdrop-filter: blur(2px); }
@@ -200,24 +204,55 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
 
 @media (max-width: 700px) {
   .page { width: min(100% - 28px, 560px); padding-top: 16px; }
-  .topbar { margin-bottom: 26px; }
+  .topbar { gap: 12px; margin-bottom: 26px; }
+  .brand { min-width: 0; }
+  .brand span:last-child { overflow-wrap: anywhere; }
   .login-panel { min-height: 0; grid-template-columns: 1fr; }
   .login-copy { padding: 42px 28px; }
   .login-decoration { min-height: 190px; }
   .decoration-orb { top: 12%; left: 38%; width: 140px; height: 140px; }
   .card-one { top: 20%; left: 7%; }
   .card-two { right: 7%; bottom: 12%; }
-  .dashboard-heading { align-items: flex-start; }
+  .dashboard-heading { flex-direction: column; align-items: stretch; gap: 14px; margin-bottom: 22px; }
+  .dashboard-heading > div { width: 100%; }
+  #add-student { width: 100%; }
   .button-primary { padding: 0 12px; }
-  .section-tabs { margin-top: -7px; margin-bottom: 23px; }
-  .section-tab { padding: 8px 10px; font-size: 12px; }
-  .heading-actions { justify-content: flex-start; }
-  .heading-actions .button { min-height: 38px; font-size: 11px; }
+  .section-tabs { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; margin-top: -7px; margin-bottom: 23px; scrollbar-width: thin; }
+  .section-tab { flex: 0 0 auto; padding: 8px 10px; font-size: 12px; white-space: nowrap; }
+  .heading-actions { display: grid; width: 100%; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); justify-content: stretch; }
+  .heading-actions .button { width: 100%; min-height: 40px; font-size: 12px; }
+  .toolbar { flex-wrap: wrap; gap: 10px; }
+  .toolbar .search { width: auto; min-width: 0; flex: 1 1 200px; }
+  .toolbar .compact-filter { flex: 1 1 140px; }
+  .toolbar .compact-filter select { width: 100%; }
   .panel-assignments table, #panel-invoices table, #panel-payments table { min-width: 760px; }
+  #panel-students .table-wrap { min-height: 0; overflow: visible; border: 0; background: transparent; }
+  #panel-students .student-table { display: block; min-width: 0; }
+  #panel-students .student-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+  #panel-students .student-table tbody { display: grid; gap: 9px; }
+  #panel-students .student-table tr { display: grid; grid-template-areas: "student status" "class actions" "guardian guardian"; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 13px 14px; border: 1px solid var(--line); border-radius: 13px; background: white; }
+  #panel-students .student-table td { width: auto; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  #panel-students .student-table td:nth-child(1) { grid-area: student; }
+  #panel-students .student-table td:nth-child(2) { grid-area: class; }
+  #panel-students .student-table td:nth-child(3) { grid-area: guardian; }
+  #panel-students .student-table td:nth-child(4) { grid-area: status; justify-self: end; }
+  #panel-students .student-table td:nth-child(5) { grid-area: actions; justify-self: end; }
+  #panel-students .empty-state { border: 1px solid var(--line); border-radius: 16px; background: white; }
   .report-cards { grid-template-columns: 1fr; }
-  .report-filters .field { width: 50%; }
+  .report-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .report-filters .field { width: auto; min-width: 0; }
   .detail-grid { grid-template-columns: 1fr; }
   .wide-dialog { padding: 20px; }
+  .student-dialog { width: calc(100% - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; }
+  .student-dialog form { padding: 22px 20px; }
+  #student-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+  #student-dialog #student-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
+  #student-form-fields { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 20px; }
+  .student-dialog form .field { gap: 7px; margin: 12px 0; }
+  .dialog-actions { flex-wrap: wrap; }
+  .dialog-actions .button { flex: 1 1 120px; }
+  #student-dialog #student-form .dialog-actions { flex: 0 0 auto; margin: 0; padding: 13px 20px 22px; border-top: 1px solid var(--line); background: white; }
+  .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
   th, td { padding: 13px 10px; }
   th { font-size: 9px; }
   td { font-size: 12px; }
@@ -225,6 +260,25 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   .text-button { font-size: 11px; }
   #receipt-content { padding: 28px 22px 24px; }
   .receipt-actions { flex-wrap: wrap; padding: 12px 18px 16px; }
+}
+
+@media (max-width: 480px) {
+  .page { width: calc(100% - 24px); }
+  .topbar { margin-bottom: 20px; }
+  .brand { gap: 8px; font-size: 13px; }
+  .brand-mark { width: 32px; height: 32px; }
+  .button-quiet { min-height: 38px; padding: 0 11px; }
+  .login-copy { padding: 34px 22px; }
+  .dashboard-heading h1 { font-size: 32px; }
+  .field-grid { grid-template-columns: 1fr; }
+  .student-dialog form { padding: 20px 16px; }
+  #student-form-fields { padding: 20px 16px; }
+  #student-dialog #student-form .dialog-actions { padding: 12px 16px 20px; }
+  .wide-dialog { padding: 16px; }
+  .report-filters { grid-template-columns: 1fr; }
+  .report-filters .field { width: 100%; }
+  .detail-grid { gap: 8px; }
+  .detail-grid > div { padding: 11px; }
 }
 
 @media print {

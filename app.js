@@ -171,9 +171,15 @@
 
   function renderStudents() {
     const query = searchInput.value.trim().toLowerCase();
-    const filtered = students.filter((student) =>
-      `${student.name} ${student.className} ${student.status}`.toLowerCase().includes(query)
-    );
+    const filtered = students.filter((student) => [
+      student.name,
+      student.className,
+      student.status,
+      student.guardianName,
+      student.guardianRelationship,
+      student.guardianPhone,
+      student.guardianEmail
+    ].filter(Boolean).join(" ").toLowerCase().includes(query));
     studentRows.replaceChildren();
 
     filtered.forEach((student) => {
@@ -183,13 +189,36 @@
       name.className = "student-name";
       name.textContent = student.name;
       nameCell.append(name);
-      appendTextCell(row, student.className);
+      const classCell = document.createElement("td");
+      classCell.textContent = student.className;
+      const guardianCell = document.createElement("td");
+      guardianCell.className = "guardian-cell";
+      if (student.guardianName) {
+        const guardianName = document.createElement("span");
+        guardianName.className = "guardian-name";
+        guardianName.textContent = student.guardianName;
+        guardianCell.append(guardianName);
+        const guardianDetails = [
+          student.guardianRelationship,
+          student.guardianPhone,
+          student.guardianEmail
+        ].filter(Boolean).join(" · ");
+        if (guardianDetails) {
+          const details = document.createElement("span");
+          details.className = "table-subtext";
+          details.textContent = guardianDetails;
+          guardianCell.append(details);
+        }
+      } else {
+        guardianCell.classList.add("muted");
+        guardianCell.textContent = "Not added";
+      }
       const statusCell = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = `status-badge ${student.status === "Active" ? "status-active" : "status-inactive"}`;
       badge.textContent = student.status;
       statusCell.append(badge);
-      row.append(nameCell, statusCell);
+      row.append(nameCell, classCell, guardianCell, statusCell);
 
       const actionsCell = document.createElement("td");
       actionsCell.className = "row-actions";
@@ -457,6 +486,10 @@
     document.getElementById("student-id").value = student ? student.id : "";
     document.getElementById("student-name").value = student ? student.name : "";
     document.getElementById("student-class").value = student ? student.className : "";
+    document.getElementById("guardian-name").value = student ? student.guardianName || "" : "";
+    document.getElementById("guardian-relationship").value = student ? student.guardianRelationship || "" : "";
+    document.getElementById("guardian-phone").value = student ? student.guardianPhone || "" : "";
+    document.getElementById("guardian-email").value = student ? student.guardianEmail || "" : "";
     document.getElementById("student-status").value = student ? student.status : "Active";
     document.getElementById("dialog-title").textContent = student ? "Edit student" : "Add student";
     studentDialog.showModal();
@@ -774,6 +807,10 @@
         id: document.getElementById("student-id").value,
         name: document.getElementById("student-name").value,
         className: document.getElementById("student-class").value,
+        guardianName: document.getElementById("guardian-name").value,
+        guardianRelationship: document.getElementById("guardian-relationship").value,
+        guardianPhone: document.getElementById("guardian-phone").value,
+        guardianEmail: document.getElementById("guardian-email").value,
         status: document.getElementById("student-status").value
       });
       studentDialog.close();

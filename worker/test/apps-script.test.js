@@ -193,6 +193,44 @@ test("fee endpoints reject viewers and invalid payment values", () => {
   assert.equal(backend.sheets.get("Payments").rows.length, 1);
 });
 
+test("guardian details are added to existing student sheets and returned", () => {
+  const backend = makeBackend();
+  const studentsSheet = backend.sheets.get("Students");
+  assert.deepEqual(studentsSheet.rows[0].slice(5), [
+    "guardianName", "guardianRelationship", "guardianPhone", "guardianEmail"
+  ]);
+  const existingStudent = backend.call("listStudents").students[0];
+  assert.equal(existingStudent.guardianName, "");
+  assert.equal(existingStudent.guardianEmail, "");
+
+  const invalidEmail = backend.call("saveStudent", {
+    id: "student-1",
+    name: "Nora Lee",
+    className: "Class A",
+    guardianEmail: "not-an-email"
+  });
+  assert.equal(invalidEmail.ok, false);
+  assert.match(invalidEmail.error, /guardian email/i);
+
+  const saved = backend.call("saveStudent", {
+    id: "student-1",
+    name: "Nora Lee",
+    className: "Class A",
+    status: "Active",
+    guardianName: "Mina Lee",
+    guardianRelationship: "Mother",
+    guardianPhone: "+1 (555) 010-1234",
+    guardianEmail: "mina@example.com"
+  });
+  assert.equal(saved.ok, true);
+
+  const student = backend.call("listStudents").students[0];
+  assert.equal(student.guardianName, "Mina Lee");
+  assert.equal(student.guardianRelationship, "Mother");
+  assert.equal(student.guardianPhone, "+1 (555) 010-1234");
+  assert.equal(student.guardianEmail, "mina@example.com");
+});
+
 test("admins can save school details for receipt and invoice previews", () => {
   const backend = makeBackend();
   const saved = backend.call("saveFeeSettings", {

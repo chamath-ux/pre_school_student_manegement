@@ -61,18 +61,19 @@
           <label class="search">
             <span class="visually-hidden">Search students</span>
             <span aria-hidden="true" class="search-icon">⌕</span>
-            <input id="student-search" type="search" placeholder="Search by name or class">
+            <input id="student-search" type="search" placeholder="Search student or guardian">
           </label>
           <span id="student-count" class="count"></span>
         </div>
 
         <p id="dashboard-message" class="message" role="status" aria-live="polite"></p>
         <div class="table-wrap">
-          <table>
+          <table class="student-table">
             <thead>
               <tr>
                 <th scope="col">Student</th>
                 <th scope="col">Class</th>
+                <th scope="col">Guardian contact</th>
                 <th scope="col">Status</th>
                 <th scope="col"><span class="visually-hidden">Actions</span></th>
               </tr>
@@ -291,30 +292,51 @@
 
     <dialog id="student-dialog" class="student-dialog">
       <form id="student-form">
-        <div class="dialog-heading">
-          <div>
-            <p class="eyebrow">STUDENT RECORD</p>
-            <h2 id="dialog-title">Add student</h2>
+        <div id="student-form-fields">
+          <div class="dialog-heading">
+            <div>
+              <p class="eyebrow">STUDENT RECORD</p>
+              <h2 id="dialog-title">Add student</h2>
+            </div>
+            <button id="close-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
           </div>
-          <button id="close-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+          <input id="student-id" type="hidden">
+          <label class="field">
+            <span>Student name</span>
+            <input id="student-name" name="name" type="text" maxlength="100" autocomplete="off" required>
+          </label>
+          <label class="field">
+            <span>Class</span>
+            <input id="student-class" name="className" type="text" maxlength="80" autocomplete="off" required>
+          </label>
+          <h3 class="subheading">Guardian details <span class="field-hint">(optional)</span></h3>
+          <div class="field-grid guardian-fields">
+            <label class="field">
+              <span>Guardian name</span>
+              <input id="guardian-name" name="guardianName" type="text" maxlength="100" autocomplete="section-guardian name">
+            </label>
+            <label class="field">
+              <span>Relationship</span>
+              <input id="guardian-relationship" name="guardianRelationship" type="text" maxlength="50" placeholder="Parent, grandparent…" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Phone</span>
+              <input id="guardian-phone" name="guardianPhone" type="tel" maxlength="30" autocomplete="section-guardian tel">
+            </label>
+            <label class="field">
+              <span>Email</span>
+              <input id="guardian-email" name="guardianEmail" type="email" maxlength="254" autocomplete="section-guardian email">
+            </label>
+          </div>
+          <label class="field">
+            <span>Status</span>
+            <select id="student-status" name="status">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </label>
+          <p id="form-message" class="message" role="alert"></p>
         </div>
-        <input id="student-id" type="hidden">
-        <label class="field">
-          <span>Student name</span>
-          <input id="student-name" name="name" type="text" maxlength="100" autocomplete="off" required>
-        </label>
-        <label class="field">
-          <span>Class</span>
-          <input id="student-class" name="className" type="text" maxlength="80" autocomplete="off" required>
-        </label>
-        <label class="field">
-          <span>Status</span>
-          <select id="student-status" name="status">
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
-          </select>
-        </label>
-        <p id="form-message" class="message" role="alert"></p>
         <div class="dialog-actions">
           <button id="cancel-dialog" class="button button-secondary" type="button">Cancel</button>
           <button id="save-student" class="button button-primary" type="submit">Save student</button>
