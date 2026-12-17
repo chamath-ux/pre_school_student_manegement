@@ -218,3 +218,18 @@ test("admins can save school details for receipt and invoice previews", () => {
   assert.equal(backend.getSettings().schoolName, "Maple Grove School");
   assert.equal(backend.getSettings().schoolAddress, "12 Garden Road\nColombo");
 });
+
+test("school identity can be configured directly in the FeeSettings sheet", () => {
+  const backend = makeBackend();
+  const settingsRows = backend.sheets.get("FeeSettings").rows;
+  const schoolName = settingsRows.find((row) => row[0] === "schoolName");
+  const schoolAddress = settingsRows.find((row) => row[0] === "schoolAddress");
+
+  assert.ok(schoolName);
+  assert.ok(schoolAddress);
+  schoolName[1] = "Maple Grove School";
+  schoolAddress[1] = "12 Garden Road\nColombo";
+
+  assert.equal(backend.getSettings().schoolName, "Maple Grove School");
+  assert.equal(backend.getSettings().schoolAddress, "12 Garden Road\nColombo");
+});
