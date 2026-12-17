@@ -43,6 +43,7 @@
           <button id="tab-invoices" class="section-tab" type="button" aria-selected="false" hidden>Invoices</button>
           <button id="tab-payments" class="section-tab" type="button" aria-selected="false" hidden>Transactions</button>
           <button id="tab-reports" class="section-tab" type="button" aria-selected="false" hidden>Reports</button>
+          <button id="tab-announcements" class="section-tab" type="button" aria-selected="false" hidden>Announcements</button>
         </nav>
 
         <div id="panel-students" class="section-panel">
@@ -286,6 +287,40 @@
             <article class="report-card"><span>Overdue balance</span><strong id="report-overdue">0</strong><small id="report-overdue-invoices">0 overdue invoices</small></article>
           </div>
           <p id="report-message" class="message" role="status" aria-live="polite"></p>
+        </section>
+
+        <section id="panel-announcements" class="section-panel" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">FAMILY NOTICES</p>
+              <h1>Announcements</h1>
+              <p class="muted">Publish school-wide updates for all family portal accounts.</p>
+            </div>
+            <button id="add-announcement" class="button button-primary" type="button">
+              <span aria-hidden="true">+</span> New announcement
+            </button>
+          </div>
+          <p id="announcement-message" class="message" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Title</th>
+                  <th scope="col">Message</th>
+                  <th scope="col">Published</th>
+                  <th scope="col">Expires</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="announcement-rows"></tbody>
+            </table>
+            <div id="announcement-empty" class="empty-state" hidden>
+              <span class="empty-icon" aria-hidden="true">✦</span>
+              <h2>No announcements yet</h2>
+              <p>Publish a notice here to show it in every linked family account.</p>
+            </div>
+          </div>
         </section>
       </section>
     </main>
@@ -538,6 +573,35 @@
         <div class="dialog-actions">
           <button id="cancel-late-fee-dialog" class="button button-secondary" type="button">Cancel</button>
           <button id="save-late-fee-settings" class="button button-primary" type="submit">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="announcement-dialog" class="student-dialog">
+      <form id="announcement-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">FAMILY NOTICE</p>
+            <h2>New announcement</h2>
+          </div>
+          <button id="close-announcement-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <label class="field">
+          <span>Title</span>
+          <input id="announcement-title" type="text" maxlength="120" required>
+        </label>
+        <label class="field">
+          <span>Message</span>
+          <textarea id="announcement-body" maxlength="2000" rows="6" required></textarea>
+        </label>
+        <label class="field">
+          <span>Expiry date <span class="field-hint">(optional)</span></span>
+          <input id="announcement-expires-at" type="date">
+        </label>
+        <p id="announcement-form-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-announcement-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button id="save-announcement" class="button button-primary" type="submit">Publish announcement</button>
         </div>
       </form>
     </dialog>

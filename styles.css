@@ -133,6 +133,7 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
 .status-inactive { background: #f0f1f0; color: #778078; }
 .status-overdue { background: #fff0ed; color: #a63c3c; }
 .table-subtext { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; font-weight: 400; }
+.announcement-message-cell { min-width: 260px; max-width: 520px; line-height: 1.55; white-space: pre-line; overflow-wrap: anywhere; }
 .amount-cell { color: var(--ink); font-weight: 650; white-space: nowrap; }
 .amount-negative { color: var(--danger); font-weight: 650; white-space: nowrap; }
 .row-actions { white-space: nowrap; }
@@ -226,6 +227,7 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   .toolbar .compact-filter { flex: 1 1 140px; }
   .toolbar .compact-filter select { width: 100%; }
   .panel-assignments table, #panel-invoices table, #panel-payments table { min-width: 760px; }
+  #panel-announcements table { min-width: 900px; }
   #panel-students .table-wrap { min-height: 0; overflow: visible; border: 0; background: transparent; }
   #panel-students .student-table { display: block; min-width: 0; }
   #panel-students .student-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }

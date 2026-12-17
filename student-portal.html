@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Student and guardian fee account portal">
+    <title>Family fee portal</title>
+    <link rel="stylesheet" href="student-portal.css">
+    <script src="config.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script src="student-portal.js" defer></script>
+  </head>
+  <body>
+    <header class="portal-header">
+      <a class="portal-brand" href="./student-portal.html" aria-label="Family fee portal home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span id="school-name">Student Management</span>
+      </a>
+      <button id="portal-sign-out" class="button button-secondary" type="button" hidden>Sign out</button>
+    </header>
+
+    <main class="portal-main">
+      <section id="portal-login" class="login-card">
+        <p class="eyebrow">FAMILY PORTAL</p>
+        <h1>Your school's fees, all in one place.</h1>
+        <p class="login-description">Sign in with the Google account that the school has registered as your child's guardian email.</p>
+        <div id="google-signin"></div>
+        <p id="login-message" class="message" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="portal-dashboard" hidden>
+        <div class="dashboard-heading">
+          <div>
+            <p class="eyebrow">FAMILY ACCOUNT</p>
+            <h1>Fee dashboard</h1>
+            <p id="account-email" class="muted"></p>
+          </div>
+        </div>
+        <nav id="portal-tabs" class="portal-tabs" role="tablist" aria-label="Family account sections">
+          <button id="tab-account" class="portal-tab" type="button" role="tab" aria-selected="true" aria-controls="panel-account">My account</button>
+          <button id="tab-plans" class="portal-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-plans" tabindex="-1">Choose a plan</button>
+          <button id="tab-announcements" class="portal-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-announcements" tabindex="-1">
+            Announcements <span id="announcement-tab-count" class="portal-tab-count" hidden></span>
+          </button>
+        </nav>
+        <p id="portal-message" class="message" role="status" aria-live="polite"></p>
+        <section id="panel-account" class="portal-tab-panel" role="tabpanel" aria-labelledby="tab-account" tabindex="0">
+          <section id="account-summary" class="summary-grid" aria-label="Account summary"></section>
+          <div id="student-list" class="student-list"></div>
+        </section>
+        <section id="panel-plans" class="portal-tab-panel" role="tabpanel" aria-labelledby="tab-plans" tabindex="0" hidden>
+          <div class="tab-panel-heading">
+            <p class="eyebrow">FEE OPTIONS</p>
+            <h2>Choose a fee plan</h2>
+            <p class="muted">Choose a plan for the child you want to subscribe.</p>
+          </div>
+          <div id="plan-student-list" class="plan-student-list"></div>
+        </section>
+        <section id="panel-announcements" class="portal-tab-panel" role="tabpanel" aria-labelledby="tab-announcements" tabindex="0" hidden>
+          <section class="announcement-panel" aria-labelledby="announcements-heading">
+            <div class="announcement-heading">
+              <div>
+                <p class="eyebrow">SCHOOL UPDATES</p>
+                <h2 id="announcements-heading">Announcements</h2>
+              </div>
+              <span id="announcement-count" class="announcement-count" aria-live="polite"></span>
+            </div>
+            <div id="announcement-list" class="announcement-list" aria-live="polite"></div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <footer class="portal-footer">
+      Your account only shows students linked to this verified guardian email. Contact the school if your child is missing.
+    </footer>
+  </body>
+</html>

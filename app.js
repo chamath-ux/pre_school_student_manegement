@@ -9,6 +9,7 @@
   const studentDialog = document.getElementById("student-dialog");
   const studentForm = document.getElementById("student-form");
   const feeData = {
+    announcements: [],
     feePlans: [],
     assignments: [],
     invoices: [],
@@ -50,7 +51,7 @@
   }
 
   function setActiveSection(section) {
-    ["students", "fee-plans", "assignments", "invoices", "payments", "reports"].forEach((name) => {
+    ["students", "fee-plans", "assignments", "invoices", "payments", "reports", "announcements"].forEach((name) => {
       const selected = name === section;
       const tab = document.getElementById(`tab-${name}`);
       const panel = document.getElementById(`panel-${name}`);
@@ -136,7 +137,7 @@
       document.getElementById("signed-in-as").textContent = `${profile.email} · ${profile.role}`;
       const canManageFees = profile.role === "admin" || profile.role === "staff";
       document.getElementById("add-student").hidden = !canManageFees;
-      ["fee-plans", "assignments", "invoices", "payments", "reports"].forEach((name) => {
+      ["fee-plans", "assignments", "invoices", "payments", "reports", "announcements"].forEach((name) => {
         document.getElementById(`tab-${name}`).hidden = !canManageFees;
       });
       setSignedIn(true);
@@ -167,6 +168,7 @@
     renderInvoices();
     renderTransactions();
     renderReports();
+    renderAnnouncements();
   }
 
   function renderStudents() {
@@ -269,6 +271,49 @@
       rows.append(row);
     });
     document.getElementById("fee-plan-empty").hidden = feeData.feePlans.length > 0;
+  }
+
+  function renderAnnouncements() {
+    const rows = document.getElementById("announcement-rows");
+    rows.replaceChildren();
+    feeData.announcements.forEach((announcement) => {
+      const row = document.createElement("tr");
+      appendTextCell(row, announcement.title, "student-name");
+      appendTextCell(row, announcement.message, "announcement-message-cell");
+      appendTextCell(row, announcement.publishedAt
+        ? new Date(announcement.publishedAt).toLocaleString()
+        : "—");
+      appendTextCell(row, announcement.expiresAt || "No expiry");
+      appendStatusCell(row, announcement.status);
+      const actions = document.createElement("td");
+      actions.className = "row-actions";
+      if (announcement.status === "Published") {
+        actions.append(makeActionButton("Archive", "text-button text-danger", () =>
+          archiveAnnouncement(announcement)));
+      }
+      row.append(actions);
+      rows.append(row);
+    });
+    document.getElementById("announcement-empty").hidden = feeData.announcements.length > 0;
+  }
+
+  function openAnnouncementDialog() {
+    document.getElementById("announcement-form").reset();
+    showMessage(document.getElementById("announcement-form-message"), "", false);
+    document.getElementById("announcement-dialog").showModal();
+  }
+
+  async function archiveAnnouncement(announcement) {
+    if (!window.confirm(`Archive "${announcement.title}"? It will no longer appear in family accounts.`)) {
+      return;
+    }
+    try {
+      await api("archiveAnnouncement", { id: announcement.id });
+      await loadFeeData();
+      showMessage(document.getElementById("announcement-message"), "Announcement archived.", false);
+    } catch (error) {
+      showMessage(document.getElementById("announcement-message"), error.message, true);
+    }
   }
 
   function renderAssignments() {
@@ -739,9 +784,14 @@
   });
 
   document.getElementById("tab-students").addEventListener("click", () => setActiveSection("students"));
-  ["fee-plans", "assignments", "invoices", "payments", "reports"].forEach((name) => {
+  ["fee-plans", "assignments", "invoices", "payments", "reports", "announcements"].forEach((name) => {
     document.getElementById(`tab-${name}`).addEventListener("click", () => setActiveSection(name));
   });
+  document.getElementById("add-announcement").addEventListener("click", openAnnouncementDialog);
+  document.getElementById("close-announcement-dialog").addEventListener("click", () =>
+    document.getElementById("announcement-dialog").close());
+  document.getElementById("cancel-announcement-dialog").addEventListener("click", () =>
+    document.getElementById("announcement-dialog").close());
   document.getElementById("add-student").addEventListener("click", () => openStudentDialog(null));
   document.getElementById("close-dialog").addEventListener("click", () => studentDialog.close());
   document.getElementById("cancel-dialog").addEventListener("click", () => studentDialog.close());
@@ -842,6 +892,28 @@
       showMessage(document.getElementById("fee-plan-message"), "Fee plan saved.", false);
     } catch (error) {
       showMessage(document.getElementById("fee-plan-form-message"), error.message, true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  document.getElementById("announcement-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const saveButton = document.getElementById("save-announcement");
+    saveButton.disabled = true;
+    showMessage(document.getElementById("announcement-form-message"), "", false);
+    try {
+      await api("saveAnnouncement", {
+        title: document.getElementById("announcement-title").value,
+        message: document.getElementById("announcement-body").value,
+        expiresAt: document.getElementById("announcement-expires-at").value
+      });
+      document.getElementById("announcement-dialog").close();
+      await loadFeeData();
+      setActiveSection("announcements");
+      showMessage(document.getElementById("announcement-message"), "Announcement published.", false);
+    } catch (error) {
+      showMessage(document.getElementById("announcement-form-message"), error.message, true);
     } finally {
       saveButton.disabled = false;
     }
