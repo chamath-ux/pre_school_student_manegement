@@ -5,17 +5,30 @@
   const loginMessage = document.getElementById("login-message");
   const dashboardMessage = document.getElementById("dashboard-message");
   const searchInput = document.getElementById("student-search");
-  const rows = document.getElementById("student-rows");
-  const dialog = document.getElementById("student-dialog");
-  const form = document.getElementById("student-form");
+  const studentRows = document.getElementById("student-rows");
+  const studentDialog = document.getElementById("student-dialog");
+  const studentForm = document.getElementById("student-form");
+  const feeData = {
+    feePlans: [],
+    assignments: [],
+    invoices: [],
+    invoiceLines: [],
+    transactions: [],
+    legacyPayments: [],
+    students: [],
+    settings: { lateFeeType: "fixed", lateFeeValue: 0, lateFeeGraceDays: 0, lateFeeCap: 0 }
+  };
   let credential = "";
   let profile = null;
   let students = [];
-  let feeData = { feePlans: [], payments: [], students: [] };
+  let selectedInvoiceId = "";
+  let currentReceipt = null;
 
   document.getElementById("school-name").textContent = config.schoolName || "Student Management";
   document.getElementById("fee-currency-label").textContent = config.currency ? `(${config.currency})` : "";
   document.getElementById("payment-currency-label").textContent = config.currency ? `(${config.currency})` : "";
+  document.getElementById("refund-currency-label").textContent = config.currency ? `(${config.currency})` : "";
+  document.getElementById("late-fee-currency-label").textContent = config.currency ? `(${config.currency})` : "";
 
   function showMessage(element, text, isError) {
     element.textContent = text || "";
@@ -30,7 +43,7 @@
   }
 
   function setActiveSection(section) {
-    ["students", "fee-plans", "payments"].forEach((name) => {
+    ["students", "fee-plans", "assignments", "invoices", "payments", "reports"].forEach((name) => {
       const selected = name === section;
       const tab = document.getElementById(`tab-${name}`);
       const panel = document.getElementById(`panel-${name}`);
@@ -38,18 +51,41 @@
       tab.setAttribute("aria-selected", String(selected));
       panel.hidden = !selected;
     });
+    if (section === "reports") {
+      renderReports();
+    }
   }
 
   function formatAmount(amount) {
     const currency = config.currency;
     if (currency) {
       try {
-        return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(amount);
+        return new Intl.NumberFormat(undefined, { style: "currency", currency }).format(Number(amount) || 0);
       } catch {
-        return `${Number(amount).toFixed(2)} ${currency}`;
+        return `${(Number(amount) || 0).toFixed(2)} ${currency}`;
       }
     }
-    return Number(amount).toFixed(2);
+    return (Number(amount) || 0).toFixed(2);
+  }
+
+  function localDate(date) {
+    const value = date || new Date();
+    const local = new Date(value.getTime() - value.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 10);
+  }
+
+  function shiftDate(date, days) {
+    const shifted = new Date(`${date}T00:00:00Z`);
+    shifted.setUTCDate(shifted.getUTCDate() + days);
+    return shifted.toISOString().slice(0, 10);
+  }
+
+  function setCurrentMonthRange() {
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1);
+    const last = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    document.getElementById("report-from").value = localDate(first);
+    document.getElementById("report-to").value = localDate(last);
   }
 
   function appendTextCell(row, value, className) {
@@ -57,7 +93,7 @@
     if (className) {
       cell.className = className;
     }
-    cell.textContent = value;
+    cell.textContent = value == null ? "" : String(value);
     row.append(cell);
     return cell;
   }
@@ -84,12 +120,54 @@
     });
   }
 
+  async function loadStudents() {
+    showMessage(dashboardMessage, "Loading student records…", false);
+    try {
+      const result = await api("listStudents");
+      profile = result.profile;
+      students = result.students;
+      document.getElementById("signed-in-as").textContent = `${profile.email} · ${profile.role}`;
+      const canManageFees = profile.role === "admin" || profile.role === "staff";
+      document.getElementById("add-student").hidden = !canManageFees;
+      ["fee-plans", "assignments", "invoices", "payments", "reports"].forEach((name) => {
+        document.getElementById(`tab-${name}`).hidden = !canManageFees;
+      });
+      setSignedIn(true);
+      setActiveSection("students");
+      renderStudents();
+      showMessage(dashboardMessage, "", false);
+      if (canManageFees) {
+        try {
+          await loadFeeData();
+        } catch (error) {
+          showMessage(document.getElementById("invoice-message"), error.message, true);
+          showMessage(document.getElementById("payment-message"), error.message, true);
+        }
+      }
+    } catch (error) {
+      credential = "";
+      profile = null;
+      setSignedIn(false);
+      showMessage(loginMessage, error.message, true);
+    }
+  }
+
+  async function loadFeeData() {
+    const result = await api("listFeeData");
+    Object.assign(feeData, result);
+    renderFeePlans();
+    renderAssignments();
+    renderInvoices();
+    renderTransactions();
+    renderReports();
+  }
+
   function renderStudents() {
     const query = searchInput.value.trim().toLowerCase();
     const filtered = students.filter((student) =>
       `${student.name} ${student.className} ${student.status}`.toLowerCase().includes(query)
     );
-    rows.replaceChildren();
+    studentRows.replaceChildren();
 
     filtered.forEach((student) => {
       const row = document.createElement("tr");
@@ -98,15 +176,13 @@
       name.className = "student-name";
       name.textContent = student.name;
       nameCell.append(name);
-
-      const classCell = document.createElement("td");
-      classCell.textContent = student.className;
-
+      appendTextCell(row, student.className);
       const statusCell = document.createElement("td");
       const badge = document.createElement("span");
       badge.className = `status-badge ${student.status === "Active" ? "status-active" : "status-inactive"}`;
       badge.textContent = student.status;
       statusCell.append(badge);
+      row.append(nameCell, statusCell);
 
       const actionsCell = document.createElement("td");
       actionsCell.className = "row-actions";
@@ -126,127 +202,262 @@
         deleteButton.addEventListener("click", () => deleteStudent(student));
         actionsCell.append(deleteButton);
       }
-
-      row.append(nameCell, classCell, statusCell, actionsCell);
-      rows.append(row);
+      row.append(actionsCell);
+      studentRows.append(row);
     });
-
     document.getElementById("student-count").textContent =
       `${filtered.length} ${filtered.length === 1 ? "student" : "students"}`;
     document.getElementById("empty-state").hidden = filtered.length !== 0;
   }
 
-  async function loadStudents() {
-    showMessage(dashboardMessage, "Loading student records…", false);
-    try {
-      const result = await api("listStudents");
-      profile = result.profile;
-      students = result.students;
-      document.getElementById("signed-in-as").textContent = `${profile.email} · ${profile.role}`;
-      const canEdit = profile.role === "admin" || profile.role === "staff";
-      document.getElementById("add-student").hidden = !canEdit;
-      document.getElementById("tab-fee-plans").hidden = !canEdit;
-      document.getElementById("tab-payments").hidden = !canEdit;
-      setSignedIn(true);
-      setActiveSection("students");
-      showMessage(dashboardMessage, "", false);
-      renderStudents();
-      feeData = { feePlans: [], payments: [], students: [] };
-      if (canEdit) {
-        try {
-          await loadFeeData();
-        } catch (error) {
-          showMessage(document.getElementById("fee-plan-message"), error.message, true);
-          showMessage(document.getElementById("payment-message"), error.message, true);
-        }
-      }
-    } catch (error) {
-      credential = "";
-      profile = null;
-      setSignedIn(false);
-      showMessage(loginMessage, error.message, true);
-    }
-  }
-
-  async function loadFeeData() {
-    const result = await api("listFeeData");
-    feeData = result;
-    renderFeePlans();
-    renderPayments();
-  }
-
   function renderFeePlans() {
-    const planRows = document.getElementById("fee-plan-rows");
-    planRows.replaceChildren();
+    const rows = document.getElementById("fee-plan-rows");
+    rows.replaceChildren();
     feeData.feePlans.forEach((plan) => {
       const row = document.createElement("tr");
-      const planCell = appendTextCell(row, plan.name, "student-name");
+      const nameCell = appendTextCell(row, plan.name, "student-name");
       if (plan.description) {
         const description = document.createElement("span");
         description.className = "table-subtext";
         description.textContent = plan.description;
-        planCell.append(description);
+        nameCell.append(description);
       }
       appendTextCell(row, formatAmount(plan.amount));
       appendTextCell(row, plan.billingPeriod);
-      const statusCell = document.createElement("td");
-      const badge = document.createElement("span");
-      badge.className = `status-badge ${plan.status === "Active" ? "status-active" : "status-inactive"}`;
-      badge.textContent = plan.status;
-      statusCell.append(badge);
-      row.append(statusCell);
-
-      const actionsCell = document.createElement("td");
-      actionsCell.className = "row-actions";
-      const editButton = document.createElement("button");
-      editButton.className = "text-button";
-      editButton.type = "button";
-      editButton.textContent = "Edit";
-      editButton.addEventListener("click", () => openFeePlanDialog(plan));
-      actionsCell.append(editButton);
-      row.append(actionsCell);
-      planRows.append(row);
+      appendStatusCell(row, plan.status);
+      const actions = document.createElement("td");
+      actions.className = "row-actions";
+      const edit = makeActionButton("Edit", "text-button", () => openFeePlanDialog(plan));
+      actions.append(edit);
+      row.append(actions);
+      rows.append(row);
     });
-    document.getElementById("fee-plan-empty").hidden = feeData.feePlans.length !== 0;
+    document.getElementById("fee-plan-empty").hidden = feeData.feePlans.length > 0;
   }
 
-  function renderPayments() {
-    const paymentRows = document.getElementById("payment-rows");
-    const query = document.getElementById("payment-search").value.trim().toLowerCase();
-    const studentNames = new Map(feeData.students.map((student) => [student.id, student.name]));
-    const planNames = new Map(feeData.feePlans.map((plan) => [plan.id, plan.name]));
-    const filtered = feeData.payments.filter((payment) => {
-      const searchText = [
-        payment.studentName || studentNames.get(payment.studentId) || "Unknown student",
-        payment.feePlanName || planNames.get(payment.feePlanId) || "Unknown fee plan",
-        payment.reference,
-        payment.method
-      ].join(" ").toLowerCase();
-      return searchText.includes(query);
-    });
-    paymentRows.replaceChildren();
-
-    filtered.slice().reverse().forEach((payment) => {
+  function renderAssignments() {
+    const rows = document.getElementById("assignment-rows");
+    rows.replaceChildren();
+    feeData.assignments.forEach((assignment) => {
       const row = document.createElement("tr");
-      appendTextCell(row, payment.paidAt);
-      appendTextCell(row, payment.studentName || studentNames.get(payment.studentId) || "Unknown student", "student-name");
-      appendTextCell(row, payment.feePlanName || planNames.get(payment.feePlanId) || "Unknown fee plan");
-      appendTextCell(row, formatAmount(payment.amount), "amount-cell");
-      appendTextCell(row, payment.method);
-      appendTextCell(row, payment.reference || "—");
-      paymentRows.append(row);
+      appendTextCell(row, assignment.studentName, "student-name");
+      appendTextCell(row, assignment.feePlanName);
+      appendTextCell(row, formatAmount(assignment.amount));
+      appendTextCell(row, assignment.billingPeriod);
+      appendTextCell(row, assignment.startDate);
+      appendTextCell(row, assignment.endDate || "—");
+      appendStatusCell(row, assignment.status);
+      const actions = document.createElement("td");
+      actions.className = "row-actions";
+      if (assignment.status === "Active") {
+        actions.append(makeActionButton("End", "text-button text-danger", () => endAssignment(assignment)));
+      }
+      row.append(actions);
+      rows.append(row);
     });
+    document.getElementById("assignment-empty").hidden = feeData.assignments.length > 0;
+  }
 
-    const total = feeData.payments.reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-    document.getElementById("total-collected").textContent = formatAmount(total);
+  function appendStatusCell(row, status) {
+    const cell = document.createElement("td");
+    const badge = document.createElement("span");
+    const statusClass = status === "Paid" || status === "Active"
+      ? "status-active"
+      : status === "Overdue" ? "status-overdue" : "status-inactive";
+    badge.className = `status-badge ${statusClass}`;
+    badge.textContent = status;
+    cell.append(badge);
+    row.append(cell);
+    return cell;
+  }
+
+  function makeActionButton(label, className, handler) {
+    const button = document.createElement("button");
+    button.className = className;
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", handler);
+    return button;
+  }
+
+  function renderInvoices() {
+    const rows = document.getElementById("invoice-rows");
+    const query = document.getElementById("invoice-search").value.trim().toLowerCase();
+    const statusFilter = document.getElementById("invoice-status-filter").value;
+    const invoices = feeData.invoices.filter((invoice) => {
+      const matchesQuery = `${invoice.invoiceNumber} ${invoice.studentName}`.toLowerCase().includes(query);
+      return matchesQuery && (!statusFilter || invoice.status === statusFilter);
+    });
+    rows.replaceChildren();
+    invoices.slice().reverse().forEach((invoice) => {
+      const row = document.createElement("tr");
+      appendTextCell(row, invoice.invoiceNumber, "student-name");
+      appendTextCell(row, invoice.studentName);
+      appendTextCell(row, `${invoice.billingPeriod} · ${invoice.periodStart}–${invoice.periodEnd}`);
+      appendTextCell(row, formatAmount(invoice.total));
+      appendTextCell(row, formatAmount(invoice.paid));
+      appendTextCell(row, formatAmount(invoice.balance), "amount-cell");
+      appendTextCell(row, invoice.dueDate);
+      appendStatusCell(row, invoice.status);
+      const actions = document.createElement("td");
+      actions.className = "row-actions";
+      actions.append(makeActionButton("View", "text-button", () => openInvoiceDetails(invoice)));
+      if (invoice.balance > 0) {
+        actions.append(makeActionButton("Pay", "text-button", () => openPaymentDialog(invoice.id)));
+      }
+      row.append(actions);
+      rows.append(row);
+    });
+    document.getElementById("invoice-empty").hidden = invoices.length > 0;
+  }
+
+  function remainingRefundable(payment) {
+    const refunded = feeData.transactions
+      .filter((transaction) => transaction.type === "Refund" && transaction.relatedTransactionId === payment.id)
+      .reduce((sum, transaction) => sum + Number(transaction.amount || 0), 0);
+    return Math.max(0, Math.round((payment.amount - refunded) * 100) / 100);
+  }
+
+  function allTransactions() {
+    return feeData.transactions.concat(feeData.legacyPayments);
+  }
+
+  function renderTransactions() {
+    const rows = document.getElementById("payment-rows");
+    const query = document.getElementById("payment-search").value.trim().toLowerCase();
+    const invoiceById = new Map(feeData.invoices.map((invoice) => [invoice.id, invoice]));
+    const transactions = allTransactions().filter((transaction) => {
+      const invoice = invoiceById.get(transaction.invoiceId);
+      const studentName = invoice ? invoice.studentName : (transaction.studentName || "Legacy payment");
+      const invoiceNumber = invoice ? invoice.invoiceNumber : "Unallocated";
+      return `${transaction.type} ${studentName} ${invoiceNumber} ${transaction.reference || ""}`
+        .toLowerCase().includes(query);
+    });
+    rows.replaceChildren();
+    transactions.slice().sort((a, b) => b.transactionDate.localeCompare(a.transactionDate)).forEach((transaction) => {
+      const row = document.createElement("tr");
+      const invoice = invoiceById.get(transaction.invoiceId);
+      appendTextCell(row, transaction.transactionDate);
+      appendTextCell(row, transaction.type);
+      appendTextCell(row, invoice ? invoice.studentName : (transaction.studentName || "Legacy payment"), "student-name");
+      appendTextCell(row, invoice ? invoice.invoiceNumber : "Unallocated");
+      const signedAmount = transaction.type === "Refund" ? -transaction.amount : transaction.amount;
+      appendTextCell(row, formatAmount(signedAmount), transaction.type === "Refund" ? "amount-negative" : "amount-cell");
+      appendTextCell(row, transaction.method || "—");
+      appendTextCell(row, transaction.reference || "—");
+      const actions = document.createElement("td");
+      actions.className = "row-actions";
+      actions.append(makeActionButton("Receipt", "text-button", () => openReceipt(transaction)));
+      if (profile.role === "admin" && transaction.type === "Payment" && remainingRefundable(transaction) > 0) {
+        actions.append(makeActionButton("Refund", "text-button text-danger", () => openRefundDialog(transaction)));
+      }
+      row.append(actions);
+      rows.append(row);
+    });
+    document.getElementById("payment-empty").hidden = transactions.length > 0;
+
+    const netReceived = allTransactions().reduce((sum, transaction) =>
+      sum + (transaction.type === "Refund" ? -Number(transaction.amount || 0) : Number(transaction.amount || 0)), 0);
+    document.getElementById("total-collected").textContent = formatAmount(netReceived);
     document.getElementById("payment-count").textContent =
-      `${feeData.payments.length} ${feeData.payments.length === 1 ? "payment" : "payments"}`;
-    document.getElementById("payment-empty").hidden = filtered.length !== 0;
+      `${allTransactions().length} ${allTransactions().length === 1 ? "transaction" : "transactions"}`;
+  }
+
+  function withinDateRange(date, from, to) {
+    return (!from || date >= from) && (!to || date <= to);
+  }
+
+  function renderReports() {
+    if (!profile || (profile.role !== "admin" && profile.role !== "staff")) {
+      return;
+    }
+    const from = document.getElementById("report-from").value;
+    const to = document.getElementById("report-to").value;
+    if (from && to && from > to) {
+      showMessage(document.getElementById("report-message"), "The start date must be on or before the end date.", true);
+      return;
+    }
+    showMessage(document.getElementById("report-message"), "", false);
+    const transactions = allTransactions().filter((transaction) =>
+      withinDateRange(transaction.transactionDate, from, to)
+    );
+    const netReceived = transactions.reduce((sum, transaction) =>
+      sum + (transaction.type === "Refund" ? -Number(transaction.amount || 0) : Number(transaction.amount || 0)), 0);
+    const relevantInvoices = feeData.invoices.filter((invoice) => withinDateRange(invoice.issuedAt, from, to));
+    const outstanding = relevantInvoices.filter((invoice) => invoice.balance > 0);
+    const overdue = outstanding.filter((invoice) => invoice.status === "Overdue");
+    document.getElementById("report-collected").textContent = formatAmount(netReceived);
+    document.getElementById("report-transaction-count").textContent =
+      `${transactions.length} ${transactions.length === 1 ? "transaction" : "transactions"}`;
+    document.getElementById("report-outstanding").textContent =
+      formatAmount(outstanding.reduce((sum, invoice) => sum + invoice.balance, 0));
+    document.getElementById("report-open-invoices").textContent =
+      `${outstanding.length} open ${outstanding.length === 1 ? "invoice" : "invoices"}`;
+    document.getElementById("report-overdue").textContent =
+      formatAmount(overdue.reduce((sum, invoice) => sum + invoice.balance, 0));
+    document.getElementById("report-overdue-invoices").textContent =
+      `${overdue.length} overdue ${overdue.length === 1 ? "invoice" : "invoices"}`;
+  }
+
+  function csvCell(value) {
+    let text = String(value == null ? "" : value);
+    if (/^[=+\-@]/.test(text)) {
+      text = "'" + text;
+    }
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function exportReport() {
+    const from = document.getElementById("report-from").value;
+    const to = document.getElementById("report-to").value;
+    if (from && to && from > to) {
+      showMessage(document.getElementById("report-message"), "The start date must be on or before the end date.", true);
+      return;
+    }
+    const headers = ["Record type", "Date", "Student", "Invoice", "Description", "Amount", "Balance", "Status", "Reference"];
+    const lines = [headers.map(csvCell).join(",")];
+    feeData.invoices.filter((invoice) => withinDateRange(invoice.issuedAt, from, to)).forEach((invoice) => {
+      lines.push([
+        "Invoice", invoice.issuedAt, invoice.studentName, invoice.invoiceNumber,
+        invoice.lines.map((line) => line.description).join("; "), invoice.total,
+        invoice.balance, invoice.status, ""
+      ].map(csvCell).join(","));
+    });
+    allTransactions().filter((transaction) => withinDateRange(transaction.transactionDate, from, to)).forEach((transaction) => {
+      const invoice = feeData.invoices.find((item) => item.id === transaction.invoiceId);
+      lines.push([
+        transaction.type, transaction.transactionDate,
+        invoice ? invoice.studentName : (transaction.studentName || "Legacy payment"),
+        invoice ? invoice.invoiceNumber : "Unallocated",
+        transaction.reason || transaction.method,
+        transaction.type === "Refund" ? -transaction.amount : transaction.amount,
+        invoice ? invoice.balance : "",
+        transaction.type, transaction.reference
+      ].map(csvCell).join(","));
+    });
+    const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `fee-report-${from || "all"}-to-${to || "all"}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function openStudentDialog(student) {
+    studentForm.reset();
+    showMessage(document.getElementById("form-message"), "", false);
+    document.getElementById("student-id").value = student ? student.id : "";
+    document.getElementById("student-name").value = student ? student.name : "";
+    document.getElementById("student-class").value = student ? student.className : "";
+    document.getElementById("student-status").value = student ? student.status : "Active";
+    document.getElementById("dialog-title").textContent = student ? "Edit student" : "Add student";
+    studentDialog.showModal();
   }
 
   function openFeePlanDialog(plan) {
-    const planForm = document.getElementById("fee-plan-form");
-    planForm.reset();
+    const form = document.getElementById("fee-plan-form");
+    form.reset();
     showMessage(document.getElementById("fee-plan-form-message"), "", false);
     document.getElementById("fee-plan-id").value = plan ? plan.id : "";
     document.getElementById("fee-plan-name").value = plan ? plan.name : "";
@@ -259,46 +470,183 @@
     document.getElementById("fee-plan-dialog").showModal();
   }
 
-  function openPaymentDialog() {
-    const studentSelect = document.getElementById("payment-student");
-    const planSelect = document.getElementById("payment-plan");
-    studentSelect.replaceChildren();
-    planSelect.replaceChildren();
-    feeData.students.forEach((student) => {
-      const option = document.createElement("option");
-      option.value = student.id;
-      option.textContent = `${student.name} · ${student.className}`;
-      studentSelect.append(option);
+  function openAssignmentDialog() {
+    const studentsSelect = document.getElementById("assignment-student");
+    const plansSelect = document.getElementById("assignment-plan");
+    studentsSelect.replaceChildren();
+    plansSelect.replaceChildren();
+    feeData.students.filter((student) => student.status === "Active").forEach((student) => {
+      addOption(studentsSelect, student.id, `${student.name} · ${student.className}`);
     });
     feeData.feePlans.filter((plan) => plan.status === "Active").forEach((plan) => {
-      const option = document.createElement("option");
-      option.value = plan.id;
-      option.textContent = `${plan.name} · ${formatAmount(plan.amount)} / ${plan.billingPeriod.toLowerCase()}`;
-      planSelect.append(option);
+      addOption(plansSelect, plan.id, `${plan.name} · ${formatAmount(plan.amount)} / ${plan.billingPeriod.toLowerCase()}`);
     });
+    document.getElementById("assignment-form").reset();
+    document.getElementById("assignment-start").value = localDate();
+    const unavailable = studentsSelect.options.length === 0 || plansSelect.options.length === 0;
+    showMessage(document.getElementById("assignment-form-message"),
+      unavailable ? "Add an active student and an active fee plan first." : "", unavailable);
+    document.getElementById("save-assignment").disabled = unavailable;
+    document.getElementById("assignment-dialog").showModal();
+  }
+
+  function addOption(select, value, label) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    select.append(option);
+  }
+
+  function openInvoiceGenerationDialog() {
+    const today = localDate();
+    const start = new Date();
+    start.setDate(1);
+    const nextMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+    document.getElementById("invoice-generation-form").reset();
+    document.getElementById("invoice-billing-period").value = "Monthly";
+    document.getElementById("invoice-period-start").value = localDate(start);
+    document.getElementById("invoice-period-end").value = localDate(nextMonth);
+    document.getElementById("invoice-due-date").value = shiftDate(today, 10);
+    showMessage(document.getElementById("invoice-generation-message"), "", false);
+    document.getElementById("invoice-generation-dialog").showModal();
+  }
+
+  function openPaymentDialog(invoiceId) {
+    const select = document.getElementById("payment-invoice");
+    select.replaceChildren();
+    const openInvoices = feeData.invoices.filter((invoice) => invoice.balance > 0);
+    openInvoices.forEach((invoice) => addOption(
+      select,
+      invoice.id,
+      `${invoice.invoiceNumber} · ${invoice.studentName} · ${formatAmount(invoice.balance)} due`
+    ));
     document.getElementById("payment-form").reset();
-    document.getElementById("payment-date").value = new Date(
-      Date.now() - new Date().getTimezoneOffset() * 60000
-    ).toISOString().slice(0, 10);
-    const cannotRecord = feeData.students.length === 0 || planSelect.options.length === 0;
-    showMessage(
-      document.getElementById("payment-form-message"),
-      cannotRecord ? "Add a student and an active fee plan before recording a payment." : "",
-      cannotRecord
-    );
-    document.getElementById("save-payment").disabled = cannotRecord;
+    const selected = openInvoices.find((invoice) => invoice.id === invoiceId) || openInvoices[0];
+    if (selected) {
+      select.value = selected.id;
+      document.getElementById("payment-amount").max = selected.balance.toFixed(2);
+      document.getElementById("payment-amount").value = selected.balance.toFixed(2);
+    }
+    document.getElementById("payment-date").value = localDate();
+    showMessage(document.getElementById("payment-form-message"),
+      selected ? "" : "There are no invoices with an outstanding balance.", !selected);
+    document.getElementById("save-payment").disabled = !selected;
+    selectedInvoiceId = selected ? selected.id : "";
     document.getElementById("payment-dialog").showModal();
   }
 
-  function openStudentDialog(student) {
-    form.reset();
-    showMessage(document.getElementById("form-message"), "", false);
-    document.getElementById("student-id").value = student ? student.id : "";
-    document.getElementById("student-name").value = student ? student.name : "";
-    document.getElementById("student-class").value = student ? student.className : "";
-    document.getElementById("student-status").value = student ? student.status : "Active";
-    document.getElementById("dialog-title").textContent = student ? "Edit student" : "Add student";
-    dialog.showModal();
+  function openRefundDialog(payment) {
+    const remaining = remainingRefundable(payment);
+    document.getElementById("refund-form").reset();
+    document.getElementById("refund-payment-id").value = payment.id;
+    document.getElementById("refund-original-payment").textContent =
+      `Original payment ${formatAmount(payment.amount)} · refundable ${formatAmount(remaining)}`;
+    document.getElementById("refund-amount").max = remaining.toFixed(2);
+    document.getElementById("refund-amount").value = remaining.toFixed(2);
+    document.getElementById("refund-date").value = localDate();
+    showMessage(document.getElementById("refund-form-message"), "", false);
+    document.getElementById("refund-dialog").showModal();
+  }
+
+  function openLateFeeSettings() {
+    const settings = feeData.settings;
+    document.getElementById("late-fee-form").reset();
+    document.getElementById("late-fee-type").value = settings.lateFeeType || "fixed";
+    document.getElementById("late-fee-value").value = settings.lateFeeValue || 0;
+    document.getElementById("late-fee-grace-days").value = settings.lateFeeGraceDays || 0;
+    document.getElementById("late-fee-cap").value = settings.lateFeeCap || 0;
+    showMessage(document.getElementById("late-fee-form-message"), "", false);
+    document.getElementById("late-fee-dialog").showModal();
+  }
+
+  function openInvoiceDetails(invoice) {
+    selectedInvoiceId = invoice.id;
+    document.getElementById("invoice-detail-title").textContent = invoice.invoiceNumber;
+    document.getElementById("invoice-detail-subtitle").textContent =
+      `${invoice.studentName} · ${invoice.billingPeriod} · ${invoice.periodStart} to ${invoice.periodEnd} · Due ${invoice.dueDate}`;
+    document.getElementById("invoice-detail-total").textContent = formatAmount(invoice.total);
+    document.getElementById("invoice-detail-paid").textContent = formatAmount(invoice.paid - invoice.refunded);
+    document.getElementById("invoice-detail-balance").textContent = formatAmount(invoice.balance);
+    document.getElementById("invoice-detail-payment").hidden = invoice.balance <= 0;
+    showMessage(document.getElementById("invoice-detail-message"), "", false);
+
+    const lines = document.getElementById("invoice-detail-lines");
+    lines.replaceChildren();
+    invoice.lines.forEach((line) => {
+      const row = document.createElement("tr");
+      appendTextCell(row, line.description);
+      appendTextCell(row, line.lineType);
+      appendTextCell(row, formatAmount(line.amount), "amount-cell");
+      lines.append(row);
+    });
+
+    const transactions = document.getElementById("invoice-detail-transactions");
+    transactions.replaceChildren();
+    feeData.transactions.filter((transaction) => transaction.invoiceId === invoice.id)
+      .sort((a, b) => a.transactionDate.localeCompare(b.transactionDate))
+      .forEach((transaction) => {
+        const row = document.createElement("tr");
+        appendTextCell(row, transaction.transactionDate);
+        appendTextCell(row, transaction.type);
+        const amount = transaction.type === "Refund" ? -transaction.amount : transaction.amount;
+        appendTextCell(row, formatAmount(amount), amount < 0 ? "amount-negative" : "amount-cell");
+        appendTextCell(row, transaction.method);
+        appendTextCell(row, transaction.reference || "—");
+        const actions = document.createElement("td");
+        actions.append(makeActionButton("Receipt", "text-button", () => openReceipt(transaction)));
+        if (profile.role === "admin" && transaction.type === "Payment" && remainingRefundable(transaction) > 0) {
+          actions.append(makeActionButton("Refund", "text-button text-danger", () => openRefundDialog(transaction)));
+        }
+        row.append(actions);
+        transactions.append(row);
+      });
+    document.getElementById("invoice-detail-dialog").showModal();
+  }
+
+  function openReceipt(transaction) {
+    const invoice = feeData.invoices.find((item) => item.id === transaction.invoiceId);
+    document.getElementById("receipt-school-name").textContent = config.schoolName || "Student Management";
+    document.getElementById("receipt-number").textContent = transaction.id;
+    document.getElementById("receipt-type").textContent = transaction.type === "Legacy" ? "Historical payment" : transaction.type;
+    document.getElementById("receipt-student").textContent = invoice
+      ? invoice.studentName
+      : (transaction.studentName || "Unallocated");
+    document.getElementById("receipt-invoice").textContent = invoice ? invoice.invoiceNumber : "Unallocated";
+    document.getElementById("receipt-date").textContent = transaction.transactionDate;
+    document.getElementById("receipt-method").textContent = transaction.method || "—";
+    document.getElementById("receipt-reference").textContent = transaction.reference || "—";
+    document.getElementById("receipt-reason").textContent = transaction.reason || "—";
+    document.getElementById("receipt-amount").textContent = formatAmount(transaction.amount);
+    currentReceipt = { kind: "transaction", transaction };
+    document.getElementById("receipt-dialog").showModal();
+  }
+
+  function openInvoicePrint(invoice) {
+    document.getElementById("receipt-school-name").textContent = config.schoolName || "Student Management";
+    document.getElementById("receipt-number").textContent = invoice.invoiceNumber;
+    document.getElementById("receipt-type").textContent = "Invoice";
+    document.getElementById("receipt-student").textContent = invoice.studentName;
+    document.getElementById("receipt-invoice").textContent = invoice.invoiceNumber;
+    document.getElementById("receipt-date").textContent = `Issued ${invoice.issuedAt} · Due ${invoice.dueDate}`;
+    document.getElementById("receipt-method").textContent = invoice.billingPeriod;
+    document.getElementById("receipt-reference").textContent = invoice.lines.map((line) => line.description).join(", ");
+    document.getElementById("receipt-reason").textContent = `Paid ${formatAmount(invoice.paid - invoice.refunded)} · Balance ${formatAmount(invoice.balance)}`;
+    document.getElementById("receipt-amount").textContent = formatAmount(invoice.total);
+    currentReceipt = { kind: "invoice", invoice };
+    document.getElementById("receipt-dialog").showModal();
+  }
+
+  async function endAssignment(assignment) {
+    if (!window.confirm(`End ${assignment.feePlanName} for ${assignment.studentName}?`)) {
+      return;
+    }
+    try {
+      await api("endFeeAssignment", { id: assignment.id });
+      await loadFeeData();
+      showMessage(document.getElementById("assignment-message"), "Fee assignment ended.", false);
+    } catch (error) {
+      showMessage(document.getElementById("assignment-message"), error.message, true);
+    }
   }
 
   async function deleteStudent(student) {
@@ -307,15 +655,14 @@
     }
     try {
       await api("deleteStudent", { id: student.id });
-      students = students.filter((item) => item.id !== student.id);
-      renderStudents();
+      await loadStudents();
       showMessage(dashboardMessage, "Student record deleted.", false);
     } catch (error) {
       showMessage(dashboardMessage, error.message, true);
     }
   }
 
-  window.handleCredentialResponse = (response) => {
+  function handleCredentialResponse(response) {
     if (!response || !response.credential) {
       showMessage(loginMessage, "Google sign-in did not return a credential.", true);
       return;
@@ -323,35 +670,83 @@
     credential = response.credential;
     showMessage(loginMessage, "", false);
     loadStudents();
-  };
+  }
+  window.handleCredentialResponse = handleCredentialResponse;
 
   document.getElementById("sign-out").addEventListener("click", () => {
     credential = "";
     profile = null;
     students = [];
-    feeData = { feePlans: [], payments: [], students: [] };
-    rows.replaceChildren();
-    document.getElementById("fee-plan-rows").replaceChildren();
-    document.getElementById("payment-rows").replaceChildren();
+    Object.keys(feeData).forEach((key) => {
+      feeData[key] = Array.isArray(feeData[key]) ? [] : {};
+    });
+    studentRows.replaceChildren();
+    ["fee-plan-rows", "assignment-rows", "invoice-rows", "payment-rows"].forEach((id) =>
+      document.getElementById(id).replaceChildren());
     setSignedIn(false);
     showMessage(loginMessage, "You have signed out.", false);
   });
 
   document.getElementById("tab-students").addEventListener("click", () => setActiveSection("students"));
-  document.getElementById("tab-fee-plans").addEventListener("click", () => setActiveSection("fee-plans"));
-  document.getElementById("tab-payments").addEventListener("click", () => setActiveSection("payments"));
+  ["fee-plans", "assignments", "invoices", "payments", "reports"].forEach((name) => {
+    document.getElementById(`tab-${name}`).addEventListener("click", () => setActiveSection(name));
+  });
   document.getElementById("add-student").addEventListener("click", () => openStudentDialog(null));
-  document.getElementById("close-dialog").addEventListener("click", () => dialog.close());
-  document.getElementById("cancel-dialog").addEventListener("click", () => dialog.close());
+  document.getElementById("close-dialog").addEventListener("click", () => studentDialog.close());
+  document.getElementById("cancel-dialog").addEventListener("click", () => studentDialog.close());
   searchInput.addEventListener("input", renderStudents);
-  document.getElementById("payment-search").addEventListener("input", renderPayments);
+  document.getElementById("payment-search").addEventListener("input", renderTransactions);
+  document.getElementById("invoice-search").addEventListener("input", renderInvoices);
+  document.getElementById("invoice-status-filter").addEventListener("change", renderInvoices);
+  document.getElementById("report-from").addEventListener("change", renderReports);
+  document.getElementById("report-to").addEventListener("change", renderReports);
+  document.getElementById("export-fee-report").addEventListener("click", exportReport);
   document.getElementById("add-fee-plan").addEventListener("click", () => openFeePlanDialog(null));
+  document.getElementById("add-assignment").addEventListener("click", openAssignmentDialog);
+  document.getElementById("generate-invoices").addEventListener("click", openInvoiceGenerationDialog);
+  document.getElementById("record-payment").addEventListener("click", () => openPaymentDialog(""));
+  document.getElementById("late-fee-settings").addEventListener("click", openLateFeeSettings);
+  document.getElementById("apply-late-fees").addEventListener("click", async () => {
+    if (!window.confirm("Apply the configured late fee once to eligible overdue invoices?")) {
+      return;
+    }
+    try {
+      const result = await api("applyLateFees");
+      await loadFeeData();
+      showMessage(document.getElementById("invoice-message"),
+        `${result.invoicesCharged} late fee(s) applied. Total: ${formatAmount(result.totalApplied)}.`, false);
+    } catch (error) {
+      showMessage(document.getElementById("invoice-message"), error.message, true);
+    }
+  });
   document.getElementById("close-fee-plan-dialog").addEventListener("click", () => document.getElementById("fee-plan-dialog").close());
   document.getElementById("cancel-fee-plan-dialog").addEventListener("click", () => document.getElementById("fee-plan-dialog").close());
-  document.getElementById("record-payment").addEventListener("click", openPaymentDialog);
+  document.getElementById("close-assignment-dialog").addEventListener("click", () => document.getElementById("assignment-dialog").close());
+  document.getElementById("cancel-assignment-dialog").addEventListener("click", () => document.getElementById("assignment-dialog").close());
+  document.getElementById("close-invoice-generation").addEventListener("click", () => document.getElementById("invoice-generation-dialog").close());
+  document.getElementById("cancel-invoice-generation").addEventListener("click", () => document.getElementById("invoice-generation-dialog").close());
   document.getElementById("close-payment-dialog").addEventListener("click", () => document.getElementById("payment-dialog").close());
   document.getElementById("cancel-payment-dialog").addEventListener("click", () => document.getElementById("payment-dialog").close());
-  form.addEventListener("submit", async (event) => {
+  document.getElementById("close-refund-dialog").addEventListener("click", () => document.getElementById("refund-dialog").close());
+  document.getElementById("cancel-refund-dialog").addEventListener("click", () => document.getElementById("refund-dialog").close());
+  document.getElementById("close-late-fee-dialog").addEventListener("click", () => document.getElementById("late-fee-dialog").close());
+  document.getElementById("cancel-late-fee-dialog").addEventListener("click", () => document.getElementById("late-fee-dialog").close());
+  document.getElementById("close-invoice-detail").addEventListener("click", () => document.getElementById("invoice-detail-dialog").close());
+  document.getElementById("close-receipt").addEventListener("click", () => document.getElementById("receipt-dialog").close());
+  document.getElementById("print-receipt").addEventListener("click", () => window.print());
+  document.getElementById("invoice-detail-print").addEventListener("click", () => {
+    const invoice = feeData.invoices.find((item) => item.id === selectedInvoiceId);
+    if (invoice) {
+      openInvoicePrint(invoice);
+    }
+  });
+  document.getElementById("invoice-detail-payment").addEventListener("click", () => {
+    const invoiceId = selectedInvoiceId;
+    document.getElementById("invoice-detail-dialog").close();
+    openPaymentDialog(invoiceId);
+  });
+
+  studentForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const saveButton = document.getElementById("save-student");
     saveButton.disabled = true;
@@ -363,7 +758,7 @@
         className: document.getElementById("student-class").value,
         status: document.getElementById("student-status").value
       });
-      dialog.close();
+      studentDialog.close();
       await loadStudents();
       showMessage(dashboardMessage, "Student record saved.", false);
     } catch (error) {
@@ -397,25 +792,122 @@
     }
   });
 
+  document.getElementById("assignment-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const saveButton = document.getElementById("save-assignment");
+    saveButton.disabled = true;
+    try {
+      await api("assignFeePlan", {
+        studentId: document.getElementById("assignment-student").value,
+        feePlanId: document.getElementById("assignment-plan").value,
+        startDate: document.getElementById("assignment-start").value,
+        endDate: document.getElementById("assignment-end").value
+      });
+      document.getElementById("assignment-dialog").close();
+      await loadFeeData();
+      showMessage(document.getElementById("assignment-message"), "Fee plan assigned.", false);
+    } catch (error) {
+      showMessage(document.getElementById("assignment-form-message"), error.message, true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  document.getElementById("invoice-generation-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const saveButton = document.getElementById("run-invoice-generation");
+    saveButton.disabled = true;
+    showMessage(document.getElementById("invoice-generation-message"), "", false);
+    try {
+      const result = await api("generateInvoices", {
+        billingPeriod: document.getElementById("invoice-billing-period").value,
+        periodStart: document.getElementById("invoice-period-start").value,
+        periodEnd: document.getElementById("invoice-period-end").value,
+        dueDate: document.getElementById("invoice-due-date").value
+      });
+      document.getElementById("invoice-generation-dialog").close();
+      await loadFeeData();
+      setActiveSection("invoices");
+      showMessage(document.getElementById("invoice-message"),
+        `${result.invoicesCreated} invoice(s) created; ${result.linesAdded} fee line(s) added; ${result.assignmentsSkipped} duplicate assignment(s) skipped.`, false);
+    } catch (error) {
+      showMessage(document.getElementById("invoice-generation-message"), error.message, true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  document.getElementById("payment-invoice").addEventListener("change", (event) => {
+    const invoice = feeData.invoices.find((item) => item.id === event.target.value);
+    if (invoice) {
+      document.getElementById("payment-amount").max = invoice.balance.toFixed(2);
+      document.getElementById("payment-amount").value = invoice.balance.toFixed(2);
+      selectedInvoiceId = invoice.id;
+    }
+  });
   document.getElementById("payment-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const saveButton = document.getElementById("save-payment");
     saveButton.disabled = true;
-    showMessage(document.getElementById("payment-form-message"), "", false);
     try {
-      await api("recordPayment", {
-        studentId: document.getElementById("payment-student").value,
-        feePlanId: document.getElementById("payment-plan").value,
+      const result = await api("recordPayment", {
+        invoiceId: document.getElementById("payment-invoice").value,
         amount: Number(document.getElementById("payment-amount").value),
-        paidAt: document.getElementById("payment-date").value,
+        transactionDate: document.getElementById("payment-date").value,
         method: document.getElementById("payment-method").value,
         reference: document.getElementById("payment-reference").value
       });
       document.getElementById("payment-dialog").close();
       await loadFeeData();
-      showMessage(document.getElementById("payment-message"), "Payment recorded successfully.", false);
+      openReceipt(result.transaction);
+      showMessage(document.getElementById("payment-message"), "Payment recorded.", false);
     } catch (error) {
       showMessage(document.getElementById("payment-form-message"), error.message, true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  document.getElementById("refund-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const saveButton = document.getElementById("save-refund");
+    saveButton.disabled = true;
+    try {
+      const result = await api("refundPayment", {
+        paymentId: document.getElementById("refund-payment-id").value,
+        amount: Number(document.getElementById("refund-amount").value),
+        transactionDate: document.getElementById("refund-date").value,
+        method: document.getElementById("refund-method").value,
+        reference: document.getElementById("refund-reference").value,
+        reason: document.getElementById("refund-reason").value
+      });
+      document.getElementById("refund-dialog").close();
+      await loadFeeData();
+      openReceipt(result.transaction);
+      showMessage(document.getElementById("payment-message"), "Refund recorded as a separate transaction.", false);
+    } catch (error) {
+      showMessage(document.getElementById("refund-form-message"), error.message, true);
+    } finally {
+      saveButton.disabled = false;
+    }
+  });
+
+  document.getElementById("late-fee-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const saveButton = document.getElementById("save-late-fee-settings");
+    saveButton.disabled = true;
+    try {
+      const result = await api("saveFeeSettings", {
+        lateFeeType: document.getElementById("late-fee-type").value,
+        lateFeeValue: Number(document.getElementById("late-fee-value").value),
+        lateFeeGraceDays: Number(document.getElementById("late-fee-grace-days").value),
+        lateFeeCap: Number(document.getElementById("late-fee-cap").value)
+      });
+      document.getElementById("late-fee-dialog").close();
+      feeData.settings = result.settings;
+      showMessage(document.getElementById("invoice-message"), "Late-fee settings saved.", false);
+    } catch (error) {
+      showMessage(document.getElementById("late-fee-form-message"), error.message, true);
     } finally {
       saveButton.disabled = false;
     }
@@ -426,6 +918,7 @@
     return;
   }
 
+  setCurrentMonthRange();
   const initializeSignIn = () => {
     if (!window.google || !window.google.accounts || !window.google.accounts.id) {
       window.setTimeout(initializeSignIn, 100);
@@ -433,7 +926,7 @@
     }
     window.google.accounts.id.initialize({
       client_id: config.googleClientId,
-      callback: window.handleCredentialResponse
+      callback: handleCredentialResponse
     });
     window.google.accounts.id.renderButton(document.getElementById("google-signin"), {
       theme: "outline",

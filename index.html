@@ -39,7 +39,10 @@
         <nav class="section-tabs" aria-label="Management sections">
           <button id="tab-students" class="section-tab is-selected" type="button" aria-selected="true">Students</button>
           <button id="tab-fee-plans" class="section-tab" type="button" aria-selected="false" hidden>Fee plans</button>
-          <button id="tab-payments" class="section-tab" type="button" aria-selected="false" hidden>Payments</button>
+          <button id="tab-assignments" class="section-tab" type="button" aria-selected="false" hidden>Assignments</button>
+          <button id="tab-invoices" class="section-tab" type="button" aria-selected="false" hidden>Invoices</button>
+          <button id="tab-payments" class="section-tab" type="button" aria-selected="false" hidden>Transactions</button>
+          <button id="tab-reports" class="section-tab" type="button" aria-selected="false" hidden>Reports</button>
         </nav>
 
         <div id="panel-students" class="section-panel">
@@ -117,28 +120,120 @@
           </div>
         </section>
 
-        <section id="panel-payments" class="section-panel" hidden>
+        <section id="panel-assignments" class="section-panel" hidden>
           <div class="dashboard-heading">
             <div>
               <p class="eyebrow">FEES</p>
-              <h1>Payments</h1>
-              <p class="muted">Record and review student fee payments.</p>
+              <h1>Student assignments</h1>
+              <p class="muted">Assign multiple fee plans to a student for their active dates.</p>
             </div>
-            <button id="record-payment" class="button button-primary" type="button">
-              <span aria-hidden="true">+</span> Record payment
+            <button id="add-assignment" class="button button-primary" type="button">
+              <span aria-hidden="true">+</span> Assign fee plan
             </button>
           </div>
+          <p id="assignment-message" class="message" role="status" aria-live="polite"></p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Student</th>
+                  <th scope="col">Fee plan</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Starts</th>
+                  <th scope="col">Ends</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="assignment-rows"></tbody>
+            </table>
+            <div id="assignment-empty" class="empty-state" hidden>
+              <span class="empty-icon" aria-hidden="true">✦</span>
+              <h2>No fee assignments</h2>
+              <p>Assign fee plans to students to generate their invoices.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-invoices" class="section-panel" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">BILLING</p>
+              <h1>Invoices</h1>
+              <p class="muted">Generate invoices from active student fee assignments.</p>
+            </div>
+            <div class="heading-actions">
+              <button id="late-fee-settings" class="button button-secondary" type="button">Late-fee settings</button>
+              <button id="apply-late-fees" class="button button-secondary" type="button">Apply eligible late fees</button>
+              <button id="generate-invoices" class="button button-primary" type="button">
+                <span aria-hidden="true">+</span> Generate invoices
+              </button>
+            </div>
+          </div>
+          <p id="invoice-message" class="message" role="status" aria-live="polite"></p>
+          <div class="toolbar">
+            <label class="search">
+              <span class="visually-hidden">Search invoices</span>
+              <span aria-hidden="true" class="search-icon">⌕</span>
+              <input id="invoice-search" type="search" placeholder="Search invoice or student">
+            </label>
+            <label class="compact-filter">
+              <span class="visually-hidden">Filter invoices by status</span>
+              <select id="invoice-status-filter">
+                <option value="">All statuses</option>
+                <option value="Unpaid">Unpaid</option>
+                <option value="Partial">Partial</option>
+                <option value="Overdue">Overdue</option>
+                <option value="Paid">Paid</option>
+              </select>
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Invoice</th>
+                  <th scope="col">Student</th>
+                  <th scope="col">Period</th>
+                  <th scope="col">Total</th>
+                  <th scope="col">Paid</th>
+                  <th scope="col">Balance</th>
+                  <th scope="col">Due date</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="invoice-rows"></tbody>
+            </table>
+            <div id="invoice-empty" class="empty-state" hidden>
+              <span class="empty-icon" aria-hidden="true">✦</span>
+              <h2>No invoices found</h2>
+              <p>Generate invoices after assigning fee plans to students.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="panel-payments" class="section-panel" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">LEDGER</p>
+              <h1>Transactions</h1>
+              <p class="muted">Review payments and auditable refunds.</p>
+            </div>
+            <button id="record-payment" class="button button-primary" type="button">Record payment</button>
+          </div>
           <div class="payment-summary">
-            <span class="summary-label">Total recorded</span>
+            <span class="summary-label">Net received</span>
             <strong id="total-collected">0</strong>
-            <span id="payment-count" class="summary-footnote">0 payments</span>
+            <span id="payment-count" class="summary-footnote">0 transactions</span>
           </div>
           <p id="payment-message" class="message" role="status" aria-live="polite"></p>
           <div class="toolbar">
             <label class="search">
-              <span class="visually-hidden">Search payments</span>
+              <span class="visually-hidden">Search transactions</span>
               <span aria-hidden="true" class="search-icon">⌕</span>
-              <input id="payment-search" type="search" placeholder="Search student, plan, or reference">
+              <input id="payment-search" type="search" placeholder="Search invoice, student, or reference">
             </label>
           </div>
           <div class="table-wrap">
@@ -146,21 +241,50 @@
               <thead>
                 <tr>
                   <th scope="col">Date</th>
+                  <th scope="col">Type</th>
                   <th scope="col">Student</th>
-                  <th scope="col">Fee plan</th>
+                  <th scope="col">Invoice</th>
                   <th scope="col">Amount</th>
                   <th scope="col">Method</th>
                   <th scope="col">Reference</th>
+                  <th scope="col"><span class="visually-hidden">Actions</span></th>
                 </tr>
               </thead>
               <tbody id="payment-rows"></tbody>
             </table>
             <div id="payment-empty" class="empty-state" hidden>
               <span class="empty-icon" aria-hidden="true">✦</span>
-              <h2>No payments recorded</h2>
-              <p>Payments you record will appear here.</p>
+              <h2>No transactions recorded</h2>
+              <p>Invoice payments and refunds will appear here.</p>
             </div>
           </div>
+        </section>
+
+        <section id="panel-reports" class="section-panel" hidden>
+          <div class="dashboard-heading">
+            <div>
+              <p class="eyebrow">OVERVIEW</p>
+              <h1>Fee reports</h1>
+              <p class="muted">Collections for a selected date range and current invoice balances.</p>
+            </div>
+            <button id="export-fee-report" class="button button-secondary" type="button">Export CSV</button>
+          </div>
+          <div class="report-filters">
+            <label class="field">
+              <span>From</span>
+              <input id="report-from" type="date">
+            </label>
+            <label class="field">
+              <span>To</span>
+              <input id="report-to" type="date">
+            </label>
+          </div>
+          <div class="report-cards">
+            <article class="report-card"><span>Net received in range</span><strong id="report-collected">0</strong><small id="report-transaction-count">0 transactions</small></article>
+            <article class="report-card"><span>Outstanding balance</span><strong id="report-outstanding">0</strong><small id="report-open-invoices">0 open invoices</small></article>
+            <article class="report-card"><span>Overdue balance</span><strong id="report-overdue">0</strong><small id="report-overdue-invoices">0 overdue invoices</small></article>
+          </div>
+          <p id="report-message" class="message" role="status" aria-live="polite"></p>
         </section>
       </section>
     </main>
@@ -254,12 +378,8 @@
           <button id="close-payment-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
         </div>
         <label class="field">
-          <span>Student</span>
-          <select id="payment-student" required></select>
-        </label>
-        <label class="field">
-          <span>Fee plan</span>
-          <select id="payment-plan" required></select>
+          <span>Invoice</span>
+          <select id="payment-invoice" required></select>
         </label>
         <label class="field">
           <span>Amount received <span id="payment-currency-label" class="field-hint"></span></span>
@@ -289,6 +409,158 @@
           <button id="save-payment" class="button button-primary" type="submit">Save payment</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="assignment-dialog" class="student-dialog">
+      <form id="assignment-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">STUDENT FEES</p>
+            <h2>Assign fee plan</h2>
+          </div>
+          <button id="close-assignment-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <label class="field"><span>Student</span><select id="assignment-student" required></select></label>
+        <label class="field"><span>Fee plan</span><select id="assignment-plan" required></select></label>
+        <label class="field"><span>Starts on</span><input id="assignment-start" type="date" required></label>
+        <label class="field"><span>Ends on <span class="field-hint">(optional)</span></span><input id="assignment-end" type="date"></label>
+        <p id="assignment-form-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-assignment-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button id="save-assignment" class="button button-primary" type="submit">Assign plan</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="invoice-generation-dialog" class="student-dialog">
+      <form id="invoice-generation-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">BILLING RUN</p>
+            <h2>Generate invoices</h2>
+          </div>
+          <button id="close-invoice-generation" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <p class="dialog-hint">Creates one invoice per eligible student, combining assigned plans for the chosen billing period. Re-running the same period safely skips existing invoice lines.</p>
+        <label class="field">
+          <span>Billing period</span>
+          <select id="invoice-billing-period" required>
+            <option value="One-time">One-time</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Termly">Termly</option>
+            <option value="Annual">Annual</option>
+          </select>
+        </label>
+        <label class="field"><span>Period starts</span><input id="invoice-period-start" type="date" required></label>
+        <label class="field"><span>Period ends</span><input id="invoice-period-end" type="date" required></label>
+        <label class="field"><span>Due date</span><input id="invoice-due-date" type="date" required></label>
+        <p id="invoice-generation-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-invoice-generation" class="button button-secondary" type="button">Cancel</button>
+          <button id="run-invoice-generation" class="button button-primary" type="submit">Generate</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="refund-dialog" class="student-dialog">
+      <form id="refund-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">PAYMENT REVERSAL</p>
+            <h2>Record refund</h2>
+          </div>
+          <button id="close-refund-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <input id="refund-payment-id" type="hidden">
+        <p id="refund-original-payment" class="dialog-hint"></p>
+        <label class="field"><span>Refund amount <span id="refund-currency-label" class="field-hint"></span></span><input id="refund-amount" type="number" min="0.01" step="0.01" required></label>
+        <label class="field"><span>Refund date</span><input id="refund-date" type="date" required></label>
+        <label class="field">
+          <span>Refund method</span>
+          <select id="refund-method" required>
+            <option value="Cash">Cash</option><option value="Bank transfer">Bank transfer</option>
+            <option value="Card">Card</option><option value="Online">Online</option><option value="Other">Other</option>
+          </select>
+        </label>
+        <label class="field"><span>Reference <span class="field-hint">(optional)</span></span><input id="refund-reference" type="text" maxlength="100"></label>
+        <label class="field"><span>Reason</span><textarea id="refund-reason" maxlength="300" rows="3" required></textarea></label>
+        <p id="refund-form-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-refund-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button id="save-refund" class="button button-primary" type="submit">Save refund</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="late-fee-dialog" class="student-dialog">
+      <form id="late-fee-form">
+        <div class="dialog-heading">
+          <div>
+            <p class="eyebrow">FEE POLICY</p>
+            <h2>Late-fee settings</h2>
+          </div>
+          <button id="close-late-fee-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
+        </div>
+        <label class="field">
+          <span>Calculation</span>
+          <select id="late-fee-type"><option value="fixed">Fixed amount</option><option value="percentage">Percentage of balance</option></select>
+        </label>
+        <label class="field"><span>Amount or percentage <span id="late-fee-currency-label" class="field-hint"></span></span><input id="late-fee-value" type="number" min="0" step="0.01" required></label>
+        <label class="field"><span>Grace period (days)</span><input id="late-fee-grace-days" type="number" min="0" max="365" step="1" required></label>
+        <label class="field"><span>Maximum late fee per invoice <span class="field-hint">(0 = no cap)</span></span><input id="late-fee-cap" type="number" min="0" step="0.01" required></label>
+        <p id="late-fee-form-message" class="message" role="alert"></p>
+        <div class="dialog-actions">
+          <button id="cancel-late-fee-dialog" class="button button-secondary" type="button">Cancel</button>
+          <button id="save-late-fee-settings" class="button button-primary" type="submit">Save settings</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="invoice-detail-dialog" class="student-dialog wide-dialog">
+      <div class="dialog-heading">
+        <div><p class="eyebrow">INVOICE</p><h2 id="invoice-detail-title"></h2><p id="invoice-detail-subtitle" class="muted"></p></div>
+        <button id="close-invoice-detail" class="icon-button" type="button" aria-label="Close dialog">×</button>
+      </div>
+      <div class="detail-grid">
+        <div><span>Total</span><strong id="invoice-detail-total"></strong></div>
+        <div><span>Paid</span><strong id="invoice-detail-paid"></strong></div>
+        <div><span>Balance</span><strong id="invoice-detail-balance"></strong></div>
+      </div>
+      <h3 class="subheading">Invoice lines</h3>
+      <div class="table-wrap compact-table">
+        <table><thead><tr><th>Description</th><th>Type</th><th>Amount</th></tr></thead><tbody id="invoice-detail-lines"></tbody></table>
+      </div>
+      <h3 class="subheading">Payment history</h3>
+      <div class="table-wrap compact-table">
+        <table><thead><tr><th>Date</th><th>Type</th><th>Amount</th><th>Method</th><th>Reference</th><th>Actions</th></tr></thead><tbody id="invoice-detail-transactions"></tbody></table>
+      </div>
+      <p id="invoice-detail-message" class="message" role="status" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button id="invoice-detail-print" class="button button-secondary" type="button">Print invoice</button>
+        <button id="invoice-detail-payment" class="button button-primary" type="button">Record payment</button>
+      </div>
+    </dialog>
+
+    <dialog id="receipt-dialog" class="student-dialog receipt-dialog">
+      <article id="receipt-content">
+        <p class="eyebrow">PAYMENT RECEIPT</p>
+        <h2 id="receipt-school-name">Student Management</h2>
+        <hr>
+        <div class="receipt-line"><span>Receipt</span><strong id="receipt-number"></strong></div>
+        <div class="receipt-line"><span>Type</span><strong id="receipt-type"></strong></div>
+        <div class="receipt-line"><span>Student</span><strong id="receipt-student"></strong></div>
+        <div class="receipt-line"><span>Invoice</span><strong id="receipt-invoice"></strong></div>
+        <div class="receipt-line"><span>Date</span><strong id="receipt-date"></strong></div>
+        <div class="receipt-line"><span>Method</span><strong id="receipt-method"></strong></div>
+        <div class="receipt-line"><span>Reference</span><strong id="receipt-reference"></strong></div>
+        <div class="receipt-line"><span>Reason</span><strong id="receipt-reason"></strong></div>
+        <div class="receipt-total"><span>Amount</span><strong id="receipt-amount"></strong></div>
+        <p class="receipt-thanks">Thank you. Keep this receipt for your records.</p>
+      </article>
+      <div class="dialog-actions receipt-actions">
+        <button id="close-receipt" class="button button-secondary" type="button">Close</button>
+        <button id="print-receipt" class="button button-primary" type="button">Print / Save PDF</button>
+      </div>
     </dialog>
   </body>
 </html>
