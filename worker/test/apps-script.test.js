@@ -129,7 +129,7 @@ function makeBackend() {
     return JSON.parse(output.text);
   }
 
-  return { call, sheets };
+  return { call, sheets, getSettings: context.getFeeSettings };
 }
 
 test("staff can create fee plans and record linked partial payments", () => {
@@ -191,4 +191,30 @@ test("fee endpoints reject viewers and invalid payment values", () => {
   assert.equal(invalidDate.ok, false);
   assert.match(invalidDate.error, /payment date/i);
   assert.equal(backend.sheets.get("Payments").rows.length, 1);
+});
+
+test("admins can save school details for receipt and invoice previews", () => {
+  const backend = makeBackend();
+  const saved = backend.call("saveFeeSettings", {
+    schoolName: "Maple Grove School",
+    schoolAddress: "12 Garden Road\nColombo",
+    lateFeeType: "fixed",
+    lateFeeValue: 0,
+    lateFeeGraceDays: 0,
+    lateFeeCap: 0
+  }, "admin-token");
+
+  assert.equal(saved.ok, true);
+  const savedSettings = backend.getSettings();
+  assert.equal(savedSettings.schoolName, "Maple Grove School");
+  assert.equal(savedSettings.schoolAddress, "12 Garden Road\nColombo");
+
+  backend.call("saveFeeSettings", {
+    lateFeeType: "fixed",
+    lateFeeValue: 5,
+    lateFeeGraceDays: 0,
+    lateFeeCap: 0
+  }, "admin-token");
+  assert.equal(backend.getSettings().schoolName, "Maple Grove School");
+  assert.equal(backend.getSettings().schoolAddress, "12 Garden Road\nColombo");
 });

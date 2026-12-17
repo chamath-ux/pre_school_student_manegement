@@ -185,6 +185,7 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
 .receipt-dialog { width: min(480px, calc(100% - 28px)); }
 .receipt-dialog hr { border: 0; border-top: 1px solid var(--line); margin: 19px 0; }
 .receipt-dialog h2 { margin-bottom: 0; font-size: 19px; }
+.receipt-school-address { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; text-align: center; white-space: pre-line; }
 .receipt-line, .receipt-total { display: flex; justify-content: space-between; gap: 20px; padding: 9px 0; color: var(--muted); font-size: 13px; }
 .receipt-line strong, .receipt-total strong { color: var(--ink); text-align: right; overflow-wrap: anywhere; }
 .receipt-total { margin-top: 13px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; font-weight: 700; }

@@ -16,7 +16,14 @@
     transactions: [],
     legacyPayments: [],
     students: [],
-    settings: { lateFeeType: "fixed", lateFeeValue: 0, lateFeeGraceDays: 0, lateFeeCap: 0 }
+    settings: {
+      schoolName: "",
+      schoolAddress: "",
+      lateFeeType: "fixed",
+      lateFeeValue: 0,
+      lateFeeGraceDays: 0,
+      lateFeeCap: 0
+    }
   };
   let credential = "";
   let profile = null;
@@ -551,6 +558,8 @@
   function openLateFeeSettings() {
     const settings = feeData.settings;
     document.getElementById("late-fee-form").reset();
+    document.getElementById("school-settings-name").value = settings.schoolName || "";
+    document.getElementById("school-settings-address").value = settings.schoolAddress || "";
     document.getElementById("late-fee-type").value = settings.lateFeeType || "fixed";
     document.getElementById("late-fee-value").value = settings.lateFeeValue || 0;
     document.getElementById("late-fee-grace-days").value = settings.lateFeeGraceDays || 0;
@@ -605,7 +614,7 @@
 
   function openReceipt(transaction) {
     const invoice = feeData.invoices.find((item) => item.id === transaction.invoiceId);
-    document.getElementById("receipt-school-name").textContent = config.schoolName || "Student Management";
+    renderReceiptHeader();
     document.getElementById("receipt-number").textContent = transaction.id;
     document.getElementById("receipt-type").textContent = transaction.type === "Legacy" ? "Historical payment" : transaction.type;
     document.getElementById("receipt-student").textContent = invoice
@@ -622,7 +631,7 @@
   }
 
   function openInvoicePrint(invoice) {
-    document.getElementById("receipt-school-name").textContent = config.schoolName || "Student Management";
+    renderReceiptHeader();
     document.getElementById("receipt-number").textContent = invoice.invoiceNumber;
     document.getElementById("receipt-type").textContent = "Invoice";
     document.getElementById("receipt-student").textContent = invoice.studentName;
@@ -634,6 +643,15 @@
     document.getElementById("receipt-amount").textContent = formatAmount(invoice.total);
     currentReceipt = { kind: "invoice", invoice };
     document.getElementById("receipt-dialog").showModal();
+  }
+
+  function renderReceiptHeader() {
+    const settings = feeData.settings;
+    document.getElementById("receipt-school-name").textContent =
+      settings.schoolName || config.schoolName || "Student Management";
+    const address = document.getElementById("receipt-school-address");
+    address.textContent = settings.schoolAddress || "";
+    address.hidden = !settings.schoolAddress;
   }
 
   async function endAssignment(assignment) {
@@ -898,6 +916,8 @@
     saveButton.disabled = true;
     try {
       const result = await api("saveFeeSettings", {
+        schoolName: document.getElementById("school-settings-name").value,
+        schoolAddress: document.getElementById("school-settings-address").value,
         lateFeeType: document.getElementById("late-fee-type").value,
         lateFeeValue: Number(document.getElementById("late-fee-value").value),
         lateFeeGraceDays: Number(document.getElementById("late-fee-grace-days").value),
@@ -905,7 +925,7 @@
       });
       document.getElementById("late-fee-dialog").close();
       feeData.settings = result.settings;
-      showMessage(document.getElementById("invoice-message"), "Late-fee settings saved.", false);
+      showMessage(document.getElementById("invoice-message"), "School and late-fee settings saved.", false);
     } catch (error) {
       showMessage(document.getElementById("late-fee-form-message"), error.message, true);
     } finally {

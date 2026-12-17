@@ -164,7 +164,7 @@
               <p class="muted">Generate invoices from active student fee assignments.</p>
             </div>
             <div class="heading-actions">
-              <button id="late-fee-settings" class="button button-secondary" type="button">Late-fee settings</button>
+              <button id="late-fee-settings" class="button button-secondary" type="button">Receipt &amp; fee settings</button>
               <button id="apply-late-fees" class="button button-secondary" type="button">Apply eligible late fees</button>
               <button id="generate-invoices" class="button button-primary" type="button">
                 <span aria-hidden="true">+</span> Generate invoices
@@ -496,11 +496,15 @@
       <form id="late-fee-form">
         <div class="dialog-heading">
           <div>
-            <p class="eyebrow">FEE POLICY</p>
-            <h2>Late-fee settings</h2>
+            <p class="eyebrow">SCHOOL &amp; BILLING</p>
+            <h2>Receipt &amp; fee settings</h2>
           </div>
           <button id="close-late-fee-dialog" class="icon-button" type="button" aria-label="Close dialog">×</button>
         </div>
+        <h3 class="subheading">School details on receipts and invoices</h3>
+        <label class="field"><span>School name</span><input id="school-settings-name" type="text" maxlength="120" placeholder="Uses the name in config.js"></label>
+        <label class="field"><span>School address</span><textarea id="school-settings-address" maxlength="500" rows="3" placeholder="Address printed below the school name"></textarea></label>
+        <h3 class="subheading">Late-fee policy</h3>
         <label class="field">
           <span>Calculation</span>
           <select id="late-fee-type"><option value="fixed">Fixed amount</option><option value="percentage">Percentage of balance</option></select>
@@ -545,6 +549,7 @@
       <article id="receipt-content">
         <p class="eyebrow">PAYMENT RECEIPT</p>
         <h2 id="receipt-school-name">Student Management</h2>
+        <p id="receipt-school-address" class="receipt-school-address" hidden></p>
         <hr>
         <div class="receipt-line"><span>Receipt</span><strong id="receipt-number"></strong></div>
         <div class="receipt-line"><span>Type</span><strong id="receipt-type"></strong></div>

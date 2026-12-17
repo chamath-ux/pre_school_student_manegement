@@ -20,6 +20,7 @@ A static HTML/CSS/JavaScript student and fee-management app hosted on GitHub Pag
    - `Users`: `email`, `role`, `active`
    - `FeePlans`: `id`, `name`, `amount`, `billingPeriod`, `description`, `status`, `updatedAt`
    - `Payments`: `id`, `studentId`, `studentName`, `feePlanId`, `feePlanName`, `feePlanAmount`, `billingPeriod`, `amount`, `paidAt`, `method`, `reference`, `recordedBy`, `createdAt`
+   - `FeeSettings`: `key`, `value`, `updatedAt` (stores school identity and late-fee settings)
 4. Add approved Google accounts to `Users`. Example rows:
 
    | email | role | active |
@@ -66,12 +67,12 @@ The browser cannot reliably call Apps Script cross-origin directly. The Worker a
 
 ## 4. Configure and publish the frontend
 
-1. Set `schoolName`, `googleClientId`, and `apiUrl` in `config.js`.
+1. Set `schoolName`, `googleClientId`, and `apiUrl` in `config.js`. Admins can optionally set a custom school name and address under **Receipt & fee settings**; those details are saved in the `FeeSettings` sheet and printed on receipts and invoices.
 2. Push the frontend files (`index.html`, `styles.css`, `app.js`, and `config.js`) to a GitHub repository.
 3. In repository **Settings → Pages**, publish from the desired branch and folder.
 4. If the site is published under a repository path, use the site origin (scheme, hostname, and optional port) as `ALLOWED_ORIGIN`; do not include the path.
 5. Sign in with an active account from `Users` and test with non-sensitive sample records before entering real data.
-6. After updating `Code.gs`, save and deploy a **new version** of the Apps Script web app. Run `setupSheets()` again so the `FeePlans` and `Payments` tabs are added to an existing spreadsheet.
+6. After updating `Code.gs`, save and deploy a **new version** of the Apps Script web app. Run `setupSheets()` again so any missing tabs, including `FeeSettings`, are added to an existing spreadsheet.
 
 ## Fee and payment behavior
 
