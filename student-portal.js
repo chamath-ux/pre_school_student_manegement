@@ -346,6 +346,11 @@
     });
   }
 
+  function needsPlanSelection(student) {
+    return student.status === "Active" &&
+      !(student.assignments || []).some((assignment) => assignment.status === "Active");
+  }
+
   function renderPortal(data, activeSection) {
     portalData = data;
     loginPanel.hidden = true;
@@ -355,6 +360,8 @@
     renderAnnouncements(data.announcements || []);
 
     const students = data.students || [];
+    const studentsNeedingPlans = students.filter(needsPlanSelection);
+    document.getElementById("tab-plans").hidden = studentsNeedingPlans.length === 0;
     const invoices = students.flatMap((student) => student.invoices || []);
     const legacyPayments = students.flatMap((student) => student.legacyPayments || []);
     const paid = invoices.reduce((sum, invoice) =>
@@ -373,8 +380,12 @@
 
     studentList.replaceChildren();
     students.forEach((student) => studentList.append(renderStudent(student)));
-    renderPlanSelection(students);
-    setActivePortalSection(activeSection || "account");
+    renderPlanSelection(studentsNeedingPlans);
+    setActivePortalSection(
+      activeSection === "plans" && studentsNeedingPlans.length === 0
+        ? "account"
+        : activeSection || "account"
+    );
   }
 
   async function loadPortalData() {

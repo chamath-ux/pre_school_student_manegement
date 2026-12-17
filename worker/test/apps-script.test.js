@@ -46,9 +46,14 @@ class MockSheet {
   }
 }
 
-function makeBackend() {
+function makeBackend(studentRows) {
+  const scriptProperties = new Map([
+    ["API_SHARED_SECRET", "test-secret"],
+    ["GOOGLE_CLIENT_ID", "test-client"]
+  ]);
+  const triggers = [];
   const sheets = new Map([
-    ["Students", new MockSheet([
+    ["Students", new MockSheet(studentRows || [
       ["id", "name", "className", "status", "updatedAt"],
       ["student-1", "Nora Lee", "Class A", "Active", ""]
     ])],
@@ -63,10 +68,21 @@ function makeBackend() {
   const context = {
     PropertiesService: {
       getScriptProperties: () => ({
-        getProperty: (name) => ({
-          API_SHARED_SECRET: "test-secret",
-          GOOGLE_CLIENT_ID: "test-client"
-        })[name] || ""
+        getProperty: (name) => scriptProperties.get(name) || "",
+        setProperty: (name, value) => scriptProperties.set(name, String(value))
+      })
+    },
+    ScriptApp: {
+      getProjectTriggers: () => triggers.slice(),
+      newTrigger: (handler) => ({
+        timeBased() { return this; },
+        everyDays() { return this; },
+        atHour() { return this; },
+        create() {
+          const trigger = { getHandlerFunction: () => handler };
+          triggers.push(trigger);
+          return trigger;
+        }
       })
     },
     SpreadsheetApp: {
@@ -134,7 +150,14 @@ function makeBackend() {
     return JSON.parse(output.text);
   }
 
-  return { call, sheets, getSettings: context.getFeeSettings };
+  return {
+    call,
+    sheets,
+    triggers,
+    setup: context.setupSheets,
+    runScheduled: context.runScheduledInvoiceGeneration,
+    getSettings: context.getFeeSettings
+  };
 }
 
 test("staff can create fee plans and record linked partial payments", () => {
@@ -198,6 +221,95 @@ test("fee endpoints reject viewers and invalid payment values", () => {
   assert.equal(backend.sheets.get("Payments").rows.length, 1);
 });
 
+test("daily billing creates boundary invoices once and respects assignment end dates", () => {
+  const backend = makeBackend();
+  const now = new Date();
+  const today = now.toISOString().slice(0, 10);
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
+  const monthStart = today.slice(0, 7) + "-01";
+  const monthEnd = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+  const nextDay = new Date(Date.UTC(year, month - 1, 2)).toISOString().slice(0, 10);
+  const previousMonthEnd = new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10);
+  const yearStart = today.slice(0, 4) + "-01-01";
+  const previousYearEnd = new Date(Date.UTC(year, 0, 0)).toISOString().slice(0, 10);
+  const yearEnd = today.slice(0, 4) + "-12-31";
+  const expectedDueDate = new Date(today + "T00:00:00Z");
+  expectedDueDate.setUTCDate(expectedDueDate.getUTCDate() + 7);
+  const expectedDueDateString = expectedDueDate.toISOString().slice(0, 10);
+
+  backend.sheets.get("FeePlans").appendRow([
+    "monthly-plan", "Monthly tuition", 100, "Monthly", "", "Active", ""
+  ]);
+  backend.sheets.get("FeePlans").appendRow([
+    "termly-plan", "Term tuition", 250, "Termly", "", "Active", ""
+  ]);
+  backend.sheets.get("FeePlans").appendRow([
+    "annual-plan", "Annual tuition", 900, "Annual", "", "Active", ""
+  ]);
+  backend.sheets.get("FeePlans").appendRow([
+    "one-time-plan", "Registration", 50, "One-time", "", "Active", ""
+  ]);
+  backend.sheets.get("StudentPlans").appendRow([
+    "monthly-assignment", "student-1", "monthly-plan", previousMonthEnd, today.slice(0, 7) + "-15",
+    "Inactive", "", ""
+  ]);
+  backend.sheets.get("StudentPlans").appendRow([
+    "mid-month-assignment", "student-1", "monthly-plan", nextDay, monthEnd,
+    "Active", "", ""
+  ]);
+  backend.sheets.get("StudentPlans").appendRow([
+    "boundary-assignment", "student-1", "monthly-plan", monthStart, monthEnd,
+    "Active", "", ""
+  ]);
+  backend.sheets.get("StudentPlans").appendRow([
+    "ended-assignment", "student-1", "monthly-plan", previousMonthEnd, previousMonthEnd,
+    "Inactive", "", ""
+  ]);
+  backend.sheets.get("StudentPlans").appendRow([
+    "termly-assignment", "student-1", "termly-plan", previousMonthEnd, monthEnd,
+    "Active", "", ""
+  ]);
+  backend.sheets.get("StudentPlans").appendRow([
+    "annual-assignment", "student-1", "annual-plan", previousYearEnd, yearEnd,
+    "Active", "", ""
+  ]);
+  backend.sheets.get("StudentPlans").appendRow([
+    "one-time-assignment", "student-1", "one-time-plan", today, today,
+    "Active", "", ""
+  ]);
+  backend.sheets.get("SchoolTerms").appendRow(["Current term", monthStart, monthEnd]);
+
+  assert.equal(backend.triggers.length, 1);
+  backend.setup();
+  assert.equal(backend.triggers.length, 1);
+
+  const firstRun = backend.runScheduled();
+  assert.equal(firstRun.invoicesCreated, 4);
+  assert.equal(firstRun.linesAdded, 4);
+  const invoices = backend.sheets.get("Invoices").rows.slice(1);
+  const invoiceLines = backend.sheets.get("InvoiceLines").rows.slice(1);
+  assert.equal(invoices.length, 4);
+  assert.ok(invoices.every((invoice) => invoice[8] === expectedDueDateString));
+  assert.deepEqual(invoices.map((invoice) => invoice[4]).sort(), [
+    "Annual", "Monthly", "One-time", "Termly"
+  ]);
+  const monthlyInvoice = invoices.find((invoice) => invoice[4] === "Monthly");
+  assert.equal(monthlyInvoice[5], monthStart);
+  assert.equal(monthlyInvoice[6], monthEnd);
+  const billedAssignmentIds = invoiceLines.map((line) => line[2]);
+  assert.ok(billedAssignmentIds.includes("monthly-assignment"));
+  assert.ok(!billedAssignmentIds.includes("mid-month-assignment"));
+  assert.ok(!billedAssignmentIds.includes("boundary-assignment"));
+  assert.ok(!billedAssignmentIds.includes("ended-assignment"));
+
+  const secondRun = backend.runScheduled();
+  assert.equal(secondRun.invoicesCreated, 0);
+  assert.equal(secondRun.linesAdded, 0);
+  assert.equal(backend.sheets.get("Invoices").rows.length, 5);
+  assert.equal(backend.sheets.get("InvoiceLines").rows.length, 5);
+});
+
 test("guardian details are added to existing student sheets and returned", () => {
   const backend = makeBackend();
   const studentsSheet = backend.sheets.get("Students");
@@ -234,6 +346,41 @@ test("guardian details are added to existing student sheets and returned", () =>
   assert.equal(student.guardianRelationship, "Mother");
   assert.equal(student.guardianPhone, "+1 (555) 010-1234");
   assert.equal(student.guardianEmail, "mina@example.com");
+});
+
+test("setup repairs blank student header columns before guardian fields", () => {
+  const backend = makeBackend([
+    ["id", "name", "className", "status", "updatedAt", "", "", "guardianName",
+      "guardianRelationship", "guardianPhone", "guardianEmail"],
+    ["student-1", "Nora Lee", "Class A", "Active", "", "Mina Lee", "Mother",
+      "+1 (555) 010-1234", "mina@example.com", "", ""]
+  ]);
+  const studentsSheet = backend.sheets.get("Students");
+  assert.deepEqual(studentsSheet.rows[0].slice(0, 9), [
+    "id", "name", "className", "status", "updatedAt",
+    "guardianName", "guardianRelationship", "guardianPhone", "guardianEmail"
+  ]);
+  assert.deepEqual(studentsSheet.rows[0].slice(9), ["", ""]);
+
+  const student = backend.call("listStudents").students[0];
+  assert.equal(student.guardianName, "Mina Lee");
+  assert.equal(student.guardianRelationship, "Mother");
+  assert.equal(student.guardianPhone, "+1 (555) 010-1234");
+  assert.equal(student.guardianEmail, "mina@example.com");
+
+  const saved = backend.call("saveStudent", {
+    id: "student-1",
+    name: "Nora Lee",
+    className: "Class A",
+    guardianName: "Mina Lee",
+    guardianRelationship: "Mother",
+    guardianPhone: "+1 (555) 010-1234",
+    guardianEmail: "mina@example.com"
+  });
+  assert.equal(saved.ok, true);
+  assert.deepEqual(studentsSheet.rows[1].slice(5, 9), [
+    "Mina Lee", "Mother", "+1 (555) 010-1234", "mina@example.com"
+  ]);
 });
 
 test("guardian portal is limited to matching students and supports immediate plan selection", () => {
@@ -280,6 +427,13 @@ test("guardian portal is limited to matching students and supports immediate pla
   }, "guardian-token");
   assert.equal(subscription.ok, true);
   assert.equal(subscription.assignment.status, "Active");
+
+  const overlappingSubscription = backend.call("subscribeStudentToPlan", {
+    studentId: "student-1",
+    feePlanId: "plan-active"
+  }, "guardian-token");
+  assert.equal(overlappingSubscription.ok, false);
+  assert.match(overlappingSubscription.error, /overlapping active fee plan assignment/i);
 
   const refreshed = backend.call("getStudentPortalData", {}, "guardian-token");
   assert.equal(refreshed.students[0].assignments.length, 1);
