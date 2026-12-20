@@ -150,7 +150,8 @@ h4 { margin: 0; font-size: 15px; }
   .student-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .plan-grid { grid-template-columns: 1fr; }
   .assignment-item, .payment-item { gap: 9px; padding: 11px; }
-  .invoice-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; padding: 11px; }
-  .invoice-amounts { max-width: none; }
+  .invoice-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, 0.75fr); gap: 9px; padding: 11px; }
+  .invoice-amounts { min-width: 0; max-width: none; overflow-wrap: anywhere; }
+  .invoice-amounts strong { overflow-wrap: anywhere; }
   .portal-footer { padding-bottom: 16px; }
 }

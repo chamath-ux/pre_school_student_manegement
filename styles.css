@@ -264,6 +264,25 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   .detail-grid { grid-template-columns: 1fr; }
   .wide-dialog { padding: 20px; }
   .student-dialog { width: calc(100% - 24px); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; }
+  #invoice-detail-dialog { padding: 18px; }
+  #invoice-detail-dialog .dialog-heading { gap: 12px; margin-bottom: 14px; }
+  #invoice-detail-dialog .dialog-heading > div { min-width: 0; }
+  #invoice-detail-dialog .dialog-heading h2,
+  #invoice-detail-dialog .dialog-heading .muted { overflow-wrap: anywhere; }
+  #invoice-detail-dialog .detail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 14px 0 20px; }
+  #invoice-detail-dialog .detail-grid > div { min-width: 0; padding: 10px 8px; }
+  #invoice-detail-dialog .detail-grid strong { font-size: clamp(13px, 4vw, 16px); overflow-wrap: anywhere; }
+  #invoice-detail-dialog .compact-table { max-width: 100%; }
+  #invoice-detail-dialog .invoice-lines-table table { min-width: 390px; }
+  #invoice-detail-dialog .invoice-transactions-table table { min-width: 620px; }
+  #invoice-detail-dialog > .dialog-actions { position: sticky; bottom: -18px; margin: 16px -18px -18px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgb(255 255 255 / 96%); }
+  #invoice-detail-dialog > .dialog-actions .button { flex: 1 1 130px; }
+  #receipt-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+  #receipt-dialog { width: calc(100% - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+  #receipt-content { min-height: 0; flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; }
+  #receipt-content > h2,
+  .receipt-line strong,
+  .receipt-total strong { min-width: 0; overflow-wrap: anywhere; }
   .student-dialog form { padding: 22px 20px; }
   #student-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
   #student-dialog #student-form { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
@@ -278,8 +297,10 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   td { font-size: 12px; }
   th:last-child, td:last-child { width: 115px; }
   .text-button { font-size: 11px; }
-  #receipt-content { padding: 28px 22px 24px; }
-  .receipt-actions { flex-wrap: wrap; padding: 12px 18px 16px; }
+  #receipt-content { padding: 26px 18px 22px; }
+  .receipt-line { grid-template-columns: minmax(68px, 0.65fr) minmax(0, 1.35fr); gap: 10px; }
+  .receipt-actions { flex-wrap: wrap; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
+  .receipt-actions .button { flex: 1 1 140px; }
 }
 
 @media (max-width: 480px) {
@@ -304,6 +325,15 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   .report-filters .field { width: 100%; }
   .detail-grid { gap: 8px; }
   .detail-grid > div { padding: 11px; }
+  #invoice-detail-dialog { padding: 14px; }
+  #invoice-detail-dialog > .dialog-actions { bottom: -14px; margin: 14px -14px -14px; padding-right: 14px; padding-left: 14px; }
+  #receipt-content { padding: 24px 14px 20px; }
+  .receipt-line { grid-template-columns: 1fr; gap: 3px; padding: 9px 0; }
+  .receipt-line strong { text-align: left; }
+  .receipt-total { align-items: flex-start; flex-direction: column; gap: 6px; padding: 13px; }
+  .receipt-total strong { font-size: 19px; text-align: left; }
+  .receipt-actions { padding-right: 14px; padding-left: 14px; }
+  .receipt-actions .button { flex-basis: 100%; }
 }
 
 @media print {
@@ -325,7 +355,7 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   #receipt-content {
     width: min(100%, 680px);
     margin: 0 auto;
-    padding: 34px 40px;
+    padding: 24px clamp(14px, 5vw, 40px);
     border: 1px solid #e3e9e3;
     border-radius: 16px;
     background: white;
