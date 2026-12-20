@@ -14,7 +14,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--background); color: var(--ink); }
+body { min-width: 320px; min-height: 100vh; margin: 0; overflow-x: hidden; background: var(--background); color: var(--ink); }
 button { font: inherit; cursor: pointer; }
 .portal-header, .portal-main, .portal-footer { width: min(1120px, calc(100% - 48px)); margin-right: auto; margin-left: auto; }
 .portal-header { display: flex; min-height: 76px; align-items: center; justify-content: space-between; gap: 16px; }
@@ -114,9 +114,11 @@ h4 { margin: 0; font-size: 15px; }
 
 @media (max-width: 760px) {
   .portal-header, .portal-main, .portal-footer { width: calc(100% - 32px); }
-  .portal-main { padding-top: 16px; }
+  .portal-header { padding-top: env(safe-area-inset-top); }
+  .portal-main { min-height: calc(100vh - 138px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); padding-top: 16px; padding-bottom: calc(48px + env(safe-area-inset-bottom)); }
   .portal-tabs { margin-bottom: 14px; }
-  .portal-tab { padding: 8px 11px; font-size: 12px; }
+  .portal-tab { min-height: 44px; padding: 8px 11px; font-size: 12px; }
+  .button { min-height: 44px; }
   .summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
   .announcement-panel { padding: 16px; }
   .student-card { padding: 18px; }
@@ -130,6 +132,7 @@ h4 { margin: 0; font-size: 15px; }
   .portal-header { min-height: 62px; }
   .portal-brand { gap: 8px; font-size: 13px; }
   .brand-mark { width: 32px; height: 32px; }
+  #portal-sign-out { min-height: 44px; padding: 0 10px; }
   .portal-main { min-height: calc(100vh - 112px); padding-top: 12px; }
   .plan-student-card { padding: 15px; border-radius: 14px; }
   .login-card { margin: 18px auto; padding: 25px 20px; border-radius: 18px; }
@@ -142,10 +145,12 @@ h4 { margin: 0; font-size: 15px; }
   .student-card { padding: 15px; border-radius: 15px; }
   .student-heading { gap: 8px; }
   .student-heading h2 { font-size: 19px; }
+  .student-heading { flex-wrap: wrap; }
   .student-summary { grid-template-columns: 1fr; }
   .student-summary > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .plan-grid { grid-template-columns: 1fr; }
-  .assignment-item, .invoice-item, .payment-item { gap: 9px; padding: 11px; }
-  .invoice-amounts { max-width: 42%; }
+  .assignment-item, .payment-item { gap: 9px; padding: 11px; }
+  .invoice-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 9px; padding: 11px; }
+  .invoice-amounts { max-width: none; }
   .portal-footer { padding-bottom: 16px; }
 }
