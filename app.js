@@ -659,11 +659,15 @@
 
     const lines = document.getElementById("invoice-detail-lines");
     lines.replaceChildren();
+    const appendPreviewCell = (row, value, label, className) => {
+      appendTextCell(row, value, className);
+      row.lastElementChild.dataset.label = label;
+    };
     invoice.lines.forEach((line) => {
       const row = document.createElement("tr");
-      appendTextCell(row, line.description);
-      appendTextCell(row, line.lineType);
-      appendTextCell(row, formatAmount(line.amount), "amount-cell");
+      appendPreviewCell(row, line.description, "Description");
+      appendPreviewCell(row, line.lineType, "Type");
+      appendPreviewCell(row, formatAmount(line.amount), "Amount", "amount-cell");
       lines.append(row);
     });
 
@@ -673,13 +677,14 @@
       .sort((a, b) => a.transactionDate.localeCompare(b.transactionDate))
       .forEach((transaction) => {
         const row = document.createElement("tr");
-        appendTextCell(row, transaction.transactionDate);
-        appendTextCell(row, transaction.type);
+        appendPreviewCell(row, transaction.transactionDate, "Date");
+        appendPreviewCell(row, transaction.type, "Type");
         const amount = transaction.type === "Refund" ? -transaction.amount : transaction.amount;
-        appendTextCell(row, formatAmount(amount), amount < 0 ? "amount-negative" : "amount-cell");
-        appendTextCell(row, transaction.method);
-        appendTextCell(row, transaction.reference || "—");
+        appendPreviewCell(row, formatAmount(amount), "Amount", amount < 0 ? "amount-negative" : "amount-cell");
+        appendPreviewCell(row, transaction.method, "Method");
+        appendPreviewCell(row, transaction.reference || "—", "Reference");
         const actions = document.createElement("td");
+        actions.dataset.label = "Actions";
         actions.append(makeActionButton("Receipt", "text-button", () => openReceipt(transaction)));
         if (profile.role === "admin" && transaction.type === "Payment" && remainingRefundable(transaction) > 0) {
           actions.append(makeActionButton("Refund", "text-button text-danger", () => openRefundDialog(transaction)));

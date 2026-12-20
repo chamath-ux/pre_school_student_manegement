@@ -273,8 +273,17 @@ th:last-child, td:last-child { width: 150px; text-align: right; }
   #invoice-detail-dialog .detail-grid > div { min-width: 0; padding: 10px 8px; }
   #invoice-detail-dialog .detail-grid strong { font-size: clamp(13px, 4vw, 16px); overflow-wrap: anywhere; }
   #invoice-detail-dialog .compact-table { max-width: 100%; }
-  #invoice-detail-dialog .invoice-lines-table table { min-width: 390px; }
-  #invoice-detail-dialog .invoice-transactions-table table { min-width: 620px; }
+  #invoice-detail-dialog .compact-table { overflow: visible; border: 0; background: transparent; }
+  #invoice-detail-dialog .compact-table table { display: block; width: 100%; min-width: 0; }
+  #invoice-detail-dialog .compact-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+  #invoice-detail-dialog .compact-table tbody { display: grid; gap: 8px; }
+  #invoice-detail-dialog .compact-table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 9px 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+  #invoice-detail-dialog .compact-table td { display: block; width: auto; min-width: 0; padding: 0; border: 0; text-align: left; overflow-wrap: anywhere; }
+  #invoice-detail-dialog .compact-table td::before { display: block; margin-bottom: 4px; color: var(--muted); content: attr(data-label); font-size: 9px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; }
+  #invoice-detail-dialog .invoice-lines-table td:first-child,
+  #invoice-detail-dialog .invoice-transactions-table td:last-child { grid-column: 1 / -1; }
+  #invoice-detail-dialog .invoice-transactions-table td:last-child { display: flex; flex-wrap: wrap; gap: 8px; }
+  #invoice-detail-dialog .invoice-transactions-table .text-button + .text-button { margin-left: 0; }
   #invoice-detail-dialog > .dialog-actions { position: sticky; bottom: -18px; margin: 16px -18px -18px; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: rgb(255 255 255 / 96%); }
   #invoice-detail-dialog > .dialog-actions .button { flex: 1 1 130px; }
   #receipt-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
